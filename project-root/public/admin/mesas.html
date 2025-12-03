@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestión de Mesas - Panel Admin</title>
+  <link rel="stylesheet" href="../style/admin.css/mesas.css">
+  <script src="../js/supabaseClient.js"></script>
+  <script src="../js/auth.js"></script>
+</head>
+<body>
+  <div class="admin-container">
+    <!-- Header -->
+    <header class="admin-header">
+      <h1>🍽️ Panel de Administración - GESTIÓN DE MESAS</h1>
+      <div class="admin-user">
+        <span id="adminWelcome">Cargando...</span>
+        <button onclick="logout()" class="btn btn-danger">🚪 Cerrar Sesión</button>
+      </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="admin-nav">
+      <a href="./dashboard.html">📊 Dashboard</a>
+      <a href="./reservas.html">📅 Gestión de Reservas</a>
+      <a href="./mesas.html" class="nav-link active">🪑 Gestión de Mesas</a>
+      <a href="./menu.html">🍴 Gestión de Menú</a>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="admin-main">
+      <!-- Mensajes de estado -->
+      <div id="statusMessage" style="display: none;"></div>
+
+      <!-- Estadísticas Rápidas -->
+      <section class="stats-section">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon">🪑</div>
+            <div class="stat-info">
+              <div class="stat-value" id="totalMesas">0</div>
+              <div class="stat-label">Total Mesas</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">✅</div>
+            <div class="stat-info">
+              <div class="stat-value" id="mesasLibres">0</div>
+              <div class="stat-label">Mesas Libres</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🚀</div>
+            <div class="stat-info">
+              <div class="stat-value" id="mesasOcupadas">0</div>
+              <div class="stat-label">Mesas Ocupadas</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">📅</div>
+            <div class="stat-info">
+              <div class="stat-value" id="mesasReservadas">0</div>
+              <div class="stat-label">Mesas Reservadas</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Formulario para agregar/editar mesa -->
+      <section class="form-section">
+        <div class="section-header">
+          <h2 id="formTitle">🆕 Agregar Nueva Mesa</h2>
+          <button type="button" onclick="resetForm()" class="btn btn-outline">🆕 Nueva Mesa</button>
+        </div>
+        <form id="mesaForm" class="form-card">
+          <input type="hidden" id="mesaId">
+          
+          <div class="form-group">
+            <label for="numeroMesa">🔢 Número de Mesa:</label>
+            <input type="number" id="numeroMesa" required min="1" placeholder="Ej: 1, 2, 3...">
+            <div class="form-hint">Número único para identificar la mesa</div>
+          </div>
+          
+          <div class="form-group">
+            <label for="capacidadMesa">👥 Capacidad:</label>
+            <input type="number" id="capacidadMesa" required min="1" max="20" placeholder="Ej: 2, 4, 6...">
+            <div class="form-hint">Número máximo de personas</div>
+          </div>
+          
+          <div class="form-group">
+            <label for="ubicacionMesa">📍 Ubicación:</label>
+            <select id="ubicacionMesa" required>
+              <option value="">Selecciona una ubicación</option>
+              <option value="Sala Principal">Sala Principal</option>
+              <option value="Terraza">Terraza</option>
+              <option value="Jardín">Jardín</option>
+              <option value="Privado">Área Privada</option>
+              <option value="Ventana">Frente a Ventana</option>
+              <option value="Barra">Frente a Barra</option>
+              <option value="Otro">Otro</option>
+            </select>
+            <div class="form-hint">Zona del restaurante</div>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="descripcionMesa">📝 Descripción (opcional):</label>
+            <textarea id="descripcionMesa" rows="3" placeholder="Características especiales de la mesa..."></textarea>
+          </div>
+
+          <!-- 🆕 CAMPO DE IMAGEN -->
+          <div class="form-group full-width">
+            <label for="imagenMesa">🖼️ Imagen de la Mesa (opcional):</label>
+            <input type="file" id="imagenMesa" accept="image/*">
+            <div class="form-hint">Formatos: JPG, PNG, WEBP. Máximo 5MB</div>
+            <div id="imagenPreviewMesa" class="imagen-preview" style="display: none;">
+              <img id="imagenPreviewImgMesa" src="" alt="Vista previa">
+              <button type="button" onclick="eliminarImagenPreviewMesa()" class="btn btn-danger btn-sm">🗑️ Eliminar</button>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" id="btnSubmit" class="btn btn-primary">
+              <span id="btnSubmitText">✅ Agregar Mesa</span>
+              <span id="btnSubmitLoading" style="display: none;">⏳ Guardando...</span>
+            </button>
+            <button type="button" id="btnCancel" onclick="resetForm()" class="btn btn-secondary" style="display: none;">
+              ❌ Cancelar
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Lista de mesas -->
+      <section class="table-section">
+        <div class="section-header">
+          <h2>🪑 Lista de Mesas</h2>
+          <div class="section-actions">
+            <button onclick="exportarMesas()" class="btn btn-outline" title="Exportar a CSV">
+              📊 Exportar
+            </button>
+            <button onclick="cargarMesas()" class="btn btn-secondary">
+              <span id="btnActualizarText">🔄 Actualizar</span>
+              <span id="btnActualizarLoading" style="display: none;">⏳ Cargando...</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filtros Rápidos -->
+        <div class="quick-filters">
+          <button onclick="filtrarMesas('')" class="btn-filter active" data-filter="">Todas</button>
+          <button onclick="filtrarMesas('libre')" class="btn-filter" data-filter="libre">✅ Libres</button>
+          <button onclick="filtrarMesas('ocupada')" class="btn-filter" data-filter="ocupada">🚀 Ocupadas</button>
+          <button onclick="filtrarMesas('reservada')" class="btn-filter" data-filter="reservada">📅 Reservadas</button>
+        </div>
+
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Imagen</th>
+                <th>Número</th>
+                <th>Capacidad</th>
+                <th>Ubicación</th>
+                <th>Estado</th>
+                <th>Reservas Activas</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="mesasTableBody">
+              <tr>
+                <td colspan="8" style="text-align: center;">
+                  <div class="loading-spinner"></div> Cargando mesas...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal para imagen ampliada -->
+  <div id="modalImagenAmpliada" class="modal-imagen-ampliada">
+    <span class="close-imagen-modal" onclick="cerrarImagenAmpliada()">&times;</span>
+    <div class="modal-imagen-ampliada-content">
+      <img src="" alt="Mesa">
+    </div>
+  </div>
+
+  <!-- Incluir SheetJS -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+  <script>
+    let editando = false;
+    let todasLasMesas = [];
+    let filtroActual = '';
+
+    // Inicializar página de mesas
+    async function initMesas() {
+      console.log('🎯 Inicializando gestión de mesas...');
+      
+      // Verificar autenticación y permisos
+      const session = await checkAuth(true);
+      if (!session) return;
+
+      const isAdmin = await esUsuarioAdmin();
+      if (!isAdmin) {
+        showStatusMessage('❌ Acceso denegado: Se requiere rol de administrador', 'error');
+        setTimeout(() => window.location.href = "../index.html", 2000);
+        return;
+      }
+
+      // Mostrar bienvenida
+      const { data: { user } } = await window.supabase.auth.getUser();
+      if (user) {
+        let displayName = user.email;
+        try {
+          const { data: profile } = await window.supabase
+            .from('profiles')
+            .select('full_name')
+            .eq('user_id', user.id)
+            .single();
+          if (profile?.full_name) displayName = profile.full_name;
+        } catch (error) {
+          console.warn('No se pudo obtener el perfil:', error);
+        }
+        document.getElementById('adminWelcome').textContent = `Bienvenido, ${displayName}`;
+      }
+
+      // Cargar mesas
+      await cargarMesas();
+
+      // Event listener para el formulario
+      document.getElementById('mesaForm').addEventListener('submit', guardarMesa);
+
+      console.log('✅ Gestión de mesas inicializada');
+    }
+
+    // ============================================================================
+    // FUNCIONES PARA MANEJO DE IMÁGENES DE MESAS
+    // ============================================================================
+
+    // Preview de imagen
+    document.getElementById('imagenMesa')?.addEventListener('change', function(event) {
+      const file = event.target.files[0];
+      if (file) {
+        // Validar tamaño
+        if (file.size > 5 * 1024 * 1024) {
+          showStatusMessage('❌ La imagen es demasiado grande. Máximo 5MB', 'error');
+          this.value = '';
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const previewImg = document.getElementById('imagenPreviewImgMesa');
+          const preview = document.getElementById('imagenPreviewMesa');
+          if (previewImg && preview) {
+            previewImg.src = e.target.result;
+            preview.style.display = 'block';
+          }
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    // Eliminar preview
+    function eliminarImagenPreviewMesa() {
+      const imagenInput = document.getElementById('imagenMesa');
+      const preview = document.getElementById('imagenPreviewMesa');
+      
+      if (imagenInput) imagenInput.value = '';
+      if (preview) preview.style.display = 'none';
+    }
+
+    // FUNCIÓN AUXILIAR PARA CARGAR NOMBRES
+    async function cargarNombresUsuarios(userIds) {
+      if (userIds.length === 0) return {};
+      
+      try {
+        const { data: usuarios, error } = await window.supabase
+          .from('profiles')
+          .select('user_id, full_name')
+          .in('user_id', userIds);
+
+        if (error) throw error;
+
+        const userNames = {};
+        usuarios?.forEach(usuario => {
+          userNames[usuario.user_id] = usuario.full_name || 'Usuario';
+        });
+
+        return userNames;
+      } catch (error) {
+        console.warn('❌ Error cargando nombres de usuarios:', error);
+        return {};
+      }
+    }
+
+    // Cargar mesas desde Supabase
+    async function cargarMesas() {
+      try {
+        toggleButtonLoading('btnActualizar', true);
+        
+        // CONSULTA CORREGIDA - Sin join a profiles
+        const { data: mesas, error } = await window.supabase
+          .from('mesas')
+          .select(`
+            *,
+            reservas (
+              id,
+              status,
+              user_id,
+              cantidad_personas
+            )
+          `)
+          .order('numero', { ascending: true });
+
+        if (error) throw error;
+        
+        todasLasMesas = mesas || [];
+        
+        // Cargar nombres de usuarios para las reservas
+        const reservasActivas = mesas.flatMap(mesa => mesa.reservas || []);
+        const userIds = [...new Set(reservasActivas.map(r => r.user_id))];
+        const userNames = await cargarNombresUsuarios(userIds);
+        
+        // Asignar nombres a las reservas
+        todasLasMesas.forEach(mesa => {
+          if (mesa.reservas) {
+            mesa.reservas.forEach(reserva => {
+              reserva.user_name = userNames[reserva.user_id] || 'Cliente';
+            });
+          }
+        });
+        
+        // Calcular estadísticas
+        await calcularEstadisticas();
+        
+        // Mostrar mesas
+        mostrarMesas(todasLasMesas);
+        toggleButtonLoading('btnActualizar', false);
+
+      } catch (error) {
+        console.error('❌ Error cargando mesas:', error);
+        const tbody = document.getElementById('mesasTableBody');
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #e74c3c;">❌ Error cargando mesas</td></tr>';
+        toggleButtonLoading('btnActualizar', false);
+        showStatusMessage('❌ Error al cargar las mesas', 'error');
+      }
+    }
+
+    // Calcular estadísticas de mesas
+    async function calcularEstadisticas() {
+      try {
+        const totalMesas = todasLasMesas.length;
+        const mesasLibres = todasLasMesas.filter(m => m.estado === 'libre').length;
+        const mesasOcupadas = todasLasMesas.filter(m => m.estado === 'ocupada').length;
+        
+        // Obtener mesas con reservas confirmadas
+        const { data: mesasReservadas } = await window.supabase
+          .from('reservas')
+          .select('mesa_id')
+          .eq('status', 'confirmed')
+          .gte('fecha_inicio', new Date().toISOString());
+
+        // Contar mesas únicas con reservas confirmadas
+        const mesasReservadasIds = [...new Set(mesasReservadas?.map(r => r.mesa_id) || [])];
+        
+        // Actualizar UI
+        document.getElementById('totalMesas').textContent = totalMesas;
+        document.getElementById('mesasLibres').textContent = mesasLibres;
+        document.getElementById('mesasOcupadas').textContent = mesasOcupadas;
+        document.getElementById('mesasReservadas').textContent = mesasReservadasIds.length;
+        
+      } catch (error) {
+        console.error('❌ Error calculando estadísticas:', error);
+      }
+    }
+
+    // Mostrar mesas en la tabla
+    function mostrarMesas(mesas) {
+      const tbody = document.getElementById('mesasTableBody');
+      tbody.innerHTML = '';
+
+      if (!mesas || mesas.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #7f8c8d;">No hay mesas registradas</td></tr>';
+        return;
+      }
+
+      mesas.forEach(mesa => {
+        const reservasActivas = mesa.reservas?.filter(r => 
+          ['pending', 'confirmed', 'en_curso'].includes(r.status)
+        ) || [];
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>#${mesa.id}</strong></td>
+          <td class="mesa-imagen-cell">
+            ${mesa.imagen_url ? 
+              `<img src="${mesa.imagen_url}" alt="Mesa ${mesa.numero}" class="mesa-imagen-table" 
+                   onclick="verImagenAmpliada('${mesa.imagen_url}')" 
+                   onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">` : 
+              ''
+            }
+            <div class="mesa-imagen-placeholder" style="${mesa.imagen_url ? 'display: none' : 'display: flex'}">
+              🪑
+            </div>
+          </td>
+          <td>
+            <div class="mesa-numero">${mesa.numero}</div>
+          </td>
+          <td>
+            <div class="capacidad-info">
+              <span class="capacidad-badge">👥 ${mesa.capacidad}</span>
+            </div>
+          </td>
+          <td>
+            <div class="ubicacion-info">
+              <span class="ubicacion-icon">📍</span>
+              ${mesa.ubicacion}
+            </div>
+          </td>
+          <td>
+            <span class="status-badge status-${mesa.estado}">
+              ${obtenerTextoEstado(mesa.estado)}
+            </span>
+          </td>
+          <td>
+            <div class="reservas-info">
+              ${reservasActivas.length > 0 ? `
+                <button onclick="verDetallesReservasMesa(${mesa.id})" class="btn btn-info btn-sm">
+                  📅 ${reservasActivas.length} activa(s)
+                </button>
+              ` : '---'}
+            </div>
+          </td>
+          <td>
+            <div class="action-buttons">
+              <button onclick="editarMesa(${mesa.id})" class="btn btn-warning btn-sm" title="Editar mesa">
+                ✏️ Editar
+              </button>
+              ${reservasActivas.length === 0 ? `
+                <button onclick="eliminarMesa(${mesa.id})" class="btn btn-danger btn-sm" title="Eliminar mesa">
+                  🗑️ Eliminar
+                </button>
+              ` : `
+                <button class="btn btn-disabled btn-sm" title="No se puede eliminar - Tiene reservas activas" disabled>
+                  🔒 Bloqueada
+                </button>
+              `}
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Ver imagen ampliada
+    function verImagenAmpliada(url) {
+      let modal = document.getElementById('modalImagenAmpliada');
+      
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'modalImagenAmpliada';
+        modal.className = 'modal-imagen-ampliada';
+        modal.innerHTML = `
+          <span class="close-imagen-modal" onclick="cerrarImagenAmpliada()">&times;</span>
+          <div class="modal-imagen-ampliada-content">
+            <img src="${url}" alt="Mesa">
+          </div>
+        `;
+        document.body.appendChild(modal);
+      } else {
+        modal.querySelector('img').src = url;
+      }
+      
+      modal.style.display = 'block';
+      
+      modal.onclick = function(event) {
+        if (event.target === modal) {
+          cerrarImagenAmpliada();
+        }
+      };
+    }
+
+    function cerrarImagenAmpliada() {
+      const modal = document.getElementById('modalImagenAmpliada');
+      if (modal) modal.style.display = 'none';
+    }
+
+    // Ver detalles de reservas de una mesa
+    async function verDetallesReservasMesa(mesaId) {
+      try {
+        console.log(`🔍 Cargando detalles de reservas para mesa ${mesaId}`);
+        
+        // 1. Obtener reservas activas de la mesa
+        const { data: reservas, error: errorReservas } = await window.supabase
+          .from('reservas')
+          .select(`
+            id,
+            user_id,
+            fecha_inicio,
+            duracion_min,
+            cantidad_personas,
+            status,
+            mesa_id
+          `)
+          .eq('mesa_id', mesaId)
+          .in('status', ['pending', 'confirmed', 'en_curso'])
+          .order('fecha_inicio', { ascending: true });
+
+        if (errorReservas) throw errorReservas;
+
+        // Si no hay reservas
+        if (!reservas || reservas.length === 0) {
+          const modalContent = `
+            <div class="modal-header">
+              <h2>📅 Reservas Activas - Mesa ${mesaId}</h2>
+              <span class="close-modal" onclick="cerrarModal('reservasModal')">&times;</span>
+            </div>
+            <div class="modal-body">
+              <div class="no-reservas">No hay reservas activas para esta mesa</div>
+            </div>
+          `;
+          mostrarModalReservas(modalContent);
+          return;
+        }
+
+        // 2. Cargar información adicional
+        const reservasConDetalles = await Promise.all(
+          reservas.map(async (reserva) => {
+            const nombreUsuario = await obtenerNombreUsuario(reserva.user_id);
+            const pedidos = await obtenerPedidosReserva(reserva.id);
+            
+            return {
+              ...reserva,
+              nombreUsuario,
+              pedidos
+            };
+          })
+        );
+
+        // 3. Encontrar número de mesa
+        const mesa = todasLasMesas.find(m => m.id === mesaId);
+        const numeroMesa = mesa ? mesa.numero : 'N/A';
+
+        // 4. Crear modal con detalles
+        const modalContent = `
+          <div class="modal-header">
+            <h2>📅 Reservas Activas - Mesa ${numeroMesa}</h2>
+            <span class="close-modal" onclick="cerrarModal('reservasModal')">&times;</span>
+          </div>
+          <div class="modal-body">
+            ${reservasConDetalles.map(reserva => `
+              <div class="reserva-detalle-card">
+                <div class="reserva-header">
+                  <h3>Reserva #${reserva.id}</h3>
+                  <span class="status-badge status-${reserva.status}">${reserva.status}</span>
+                </div>
+                <div class="reserva-info">
+                  <div class="reserva-field">
+                    <strong>👤 Cliente:</strong> ${reserva.nombreUsuario}
+                  </div>
+                  <div class="reserva-field">
+                    <strong>📅 Fecha/Hora:</strong> ${new Date(reserva.fecha_inicio).toLocaleString('es-ES')}
+                  </div>
+                  <div class="reserva-field">
+                    <strong>⏱️ Duración:</strong> ${reserva.duracion_min} minutos
+                  </div>
+                  <div class="reserva-field">
+                    <strong>👥 Personas:</strong> ${reserva.cantidad_personas}
+                  </div>
+                  ${reserva.pedidos && reserva.pedidos.length > 0 ? `
+                    <div class="pedidos-section">
+                      <strong>📦 Pedidos (${reserva.pedidos.length}):</strong>
+                      ${reserva.pedidos.map(pedido => `
+                        <div class="pedido-info">
+                          <div><strong>Pedido #${pedido.id_pedido}</strong> - Estado: ${pedido.estado}</div>
+                          <div>Total: S/. ${pedido.total || 0}</div>
+                          ${pedido.detalles && pedido.detalles.length > 0 ? `
+                            <div class="platos-list">
+                              <strong>Platos:</strong> ${pedido.detalles.map(detalle => 
+                                `${detalle.plato_nombre} x${detalle.cantidad}`
+                              ).join(', ')}
+                            </div>
+                          ` : '<div class="no-platos">Sin detalles de platos</div>'}
+                        </div>
+                      `).join('')}
+                    </div>
+                  ` : '<div class="no-pedidos">No hay pedidos para esta reserva</div>'}
+                </div>
+                <div class="reserva-actions">
+                  ${reserva.status === 'pending' ? `
+                    <button onclick="confirmarReservaDesdeMesas(${reserva.id})" class="btn btn-success btn-sm">✅ Confirmar</button>
+                  ` : ''}
+                  ${reserva.status === 'confirmed' ? `
+                    <button onclick="checkinReservaDesdeMesas(${reserva.id})" class="btn btn-warning btn-sm">🚀 Check-in</button>
+                  ` : ''}
+                  ${reserva.status === 'en_curso' ? `
+                    <button onclick="checkoutReservaDesdeMesas(${reserva.id})" class="btn btn-info btn-sm">🏁 Check-out</button>
+                  ` : ''}
+                  <button onclick="cancelarReservaDesdeMesas(${reserva.id})" class="btn btn-danger btn-sm">❌ Cancelar</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+
+        mostrarModalReservas(modalContent);
+
+      } catch (error) {
+        console.error('❌ Error cargando detalles de reservas:', error);
+        showStatusMessage('❌ Error al cargar los detalles de las reservas', 'error');
+      }
+    }
+
+    // Función para obtener nombre de usuario
+    async function obtenerNombreUsuario(userId) {
+      try {
+        const { data: profile, error } = await window.supabase
+          .from('profiles')
+          .select('full_name')
+          .eq('user_id', userId)
+          .single();
+
+        if (error) throw error;
+        return profile?.full_name || 'Cliente';
+      } catch (error) {
+        console.warn(`❌ Error obteniendo nombre para usuario ${userId}:`, error);
+        return 'Cliente';
+      }
+    }
+
+    // Función para obtener pedidos de una reserva
+    async function obtenerPedidosReserva(reservaId) {
+      try {
+        // 1. Obtener pedidos principales
+        const { data: pedidos, error: errorPedidos } = await window.supabase
+          .from('pedidos')
+          .select(`
+            id_pedido,
+            estado,
+            total
+          `)
+          .eq('id_reserva', reservaId);
+
+        if (errorPedidos) throw errorPedidos;
+        if (!pedidos || pedidos.length === 0) return [];
+
+        // 2. Obtener detalles de cada pedido
+        const pedidosConDetalles = await Promise.all(
+          pedidos.map(async (pedido) => {
+            const { data: detalles, error: errorDetalles } = await window.supabase
+              .from('detalle_pedido')
+              .select(`
+                cantidad,
+                platos (nombre)
+              `)
+              .eq('id_pedido', pedido.id_pedido);
+
+            if (errorDetalles) {
+              return { ...pedido, detalles: [] };
+            }
+
+            return {
+              ...pedido,
+              detalles: detalles?.map(d => ({
+                cantidad: d.cantidad,
+                plato_nombre: d.platos?.nombre || 'Plato no disponible'
+              })) || []
+            };
+          })
+        );
+
+        return pedidosConDetalles;
+      } catch (error) {
+        console.error(`❌ Error obteniendo pedidos para reserva ${reservaId}:`, error);
+        return [];
+      }
+    }
+
+    // Función auxiliar para mostrar modal
+    function mostrarModalReservas(modalContent) {
+      let modal = document.getElementById('reservasModal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'reservasModal';
+        modal.className = 'modal';
+        document.body.appendChild(modal);
+      }
+      
+      modal.innerHTML = `
+        <div class="modal-content reservas-modal-content">
+          ${modalContent}
+        </div>
+      `;
+      
+      modal.style.display = 'block';
+    }
+
+    // Confirmar reserva desde mesas
+    async function confirmarReservaDesdeMesas(reservaId) {
+      try {
+        const { error } = await window.supabase
+          .from('reservas')
+          .update({ status: 'confirmed', expires_at: null })
+          .eq('id', reservaId);
+
+        if (error) throw error;
+
+        showStatusMessage(`✅ Reserva #${reservaId} confirmada`, 'success');
+        await cargarMesas();
+        cerrarModal('reservasModal');
+      } catch (error) {
+        console.error('❌ Error confirmando reserva:', error);
+        showStatusMessage(`❌ Error: ${error.message}`, 'error');
+      }
+    }
+
+    // Check-in reserva desde mesas
+    async function checkinReservaDesdeMesas(reservaId) {
+      try {
+        const { data: reserva, error: errorReserva } = await window.supabase
+          .from('reservas')
+          .select('*')
+          .eq('id', reservaId)
+          .single();
+
+        if (errorReserva) throw errorReserva;
+
+        const { error: errorUpdate } = await window.supabase
+          .from('reservas')
+          .update({ 
+            status: 'en_curso',
+            fecha_inicio: new Date().toISOString()
+          })
+          .eq('id', reservaId);
+
+        if (errorUpdate) throw errorUpdate;
+
+        // Actualizar estado de la mesa a "ocupada"
+        await actualizarEstadoMesa(reserva.mesa_id, 'ocupada');
+
+        showStatusMessage(`✅ Check-in realizado para reserva #${reservaId}`, 'success');
+        
+        await cargarMesas();
+        cerrarModal('reservasModal');
+      } catch (error) {
+        console.error('❌ Error en check-in:', error);
+        showStatusMessage(`❌ Error: ${error.message}`, 'error');
+      }
+    }
+
+    // Check-out reserva desde mesas
+    async function checkoutReservaDesdeMesas(reservaId) {
+      try {
+        const { data: reserva, error: errorReserva } = await window.supabase
+          .from('reservas')
+          .select('*')
+          .eq('id', reservaId)
+          .single();
+
+        if (errorReserva) throw errorReserva;
+
+        const { error: errorUpdate } = await window.supabase
+          .from('reservas')
+          .update({ status: 'completada' })
+          .eq('id', reservaId);
+
+        if (errorUpdate) throw errorUpdate;
+
+        // Actualizar estado de la mesa a "libre"
+        await actualizarEstadoMesa(reserva.mesa_id, 'libre');
+
+        showStatusMessage(`✅ Check-out realizado para reserva #${reservaId}`, 'success');
+        
+        await cargarMesas();
+        cerrarModal('reservasModal');
+      } catch (error) {
+        console.error('❌ Error en check-out:', error);
+        showStatusMessage(`❌ Error: ${error.message}`, 'error');
+      }
+    }
+
+    // Cancelar reserva desde mesas
+    async function cancelarReservaDesdeMesas(reservaId) {
+      if (confirm('¿Estás seguro de que quieres cancelar esta reserva?')) {
+        try {
+          const { error } = await window.supabase
+            .from('reservas')
+            .update({ status: 'cancelada' })
+            .eq('id', reservaId);
+
+          if (error) throw error;
+
+          showStatusMessage('✅ Reserva cancelada correctamente', 'success');
+          await cargarMesas();
+          cerrarModal('reservasModal');
+        } catch (error) {
+          console.error('❌ Error cancelando reserva:', error);
+          showStatusMessage('❌ Error al cancelar la reserva', 'error');
+        }
+      }
+    }
+
+    // Actualizar estado de mesa
+    async function actualizarEstadoMesa(mesaId, nuevoEstado) {
+      try {
+        const { error } = await window.supabase
+          .from('mesas')
+          .update({ estado: nuevoEstado })
+          .eq('id', mesaId);
+        
+        if (error) throw error;
+        return true;
+      } catch (error) {
+        console.error('❌ Error actualizando estado de mesa:', error);
+        return false;
+      }
+    }
+
+    // Cerrar modal
+    function cerrarModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (modal) modal.style.display = 'none';
+    }
+
+    // Filtrar mesas por estado
+    function filtrarMesas(estado) {
+      filtroActual = estado;
+      
+      // Actualizar botones de filtro
+      document.querySelectorAll('.btn-filter').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      document.querySelector(`.btn-filter[data-filter="${estado}"]`).classList.add('active');
+      
+      if (!estado) {
+        mostrarMesas(todasLasMesas);
+      } else {
+        const mesasFiltradas = todasLasMesas.filter(mesa => mesa.estado === estado);
+        mostrarMesas(mesasFiltradas);
+      }
+    }
+
+    // Guardar mesa (crear o actualizar) con imagen
+    async function guardarMesa(event) {
+      event.preventDefault();
+      console.log('💾 Guardando mesa...');
+
+      const id = document.getElementById('mesaId').value;
+      const numero = document.getElementById('numeroMesa').value;
+      const capacidad = document.getElementById('capacidadMesa').value;
+      const ubicacion = document.getElementById('ubicacionMesa').value;
+      const descripcion = document.getElementById('descripcionMesa').value;
+      const imagenInput = document.getElementById('imagenMesa');
+
+      if (!numero || !capacidad || !ubicacion) {
+        showStatusMessage('❌ Por favor completa todos los campos obligatorios', 'error');
+        return;
+      }
+
+      toggleButtonLoading('btnSubmit', true);
+
+      try {
+        // SUBIR IMAGEN (si hay archivo nuevo)
+        let imagen_url = null;
+        let imagenAnterior = null;
+        
+        // Si estamos editando, obtener imagen anterior
+        if (editando && id) {
+          const { data: mesaActual } = await window.supabase
+            .from('mesas')
+            .select('imagen_url')
+            .eq('id', id)
+            .single();
+          
+          if (mesaActual) imagenAnterior = mesaActual.imagen_url;
+        }
+
+        // Si se seleccionó nueva imagen
+        if (imagenInput.files[0]) {
+          const file = imagenInput.files[0];
+          
+          // Validar tipo
+          const tiposPermitidos = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
+          if (!tiposPermitidos.includes(file.type)) {
+            throw new Error('Formato de imagen no válido. Usa JPEG, PNG o WebP');
+          }
+
+          // Validar tamaño
+          if (file.size > 5 * 1024 * 1024) {
+            throw new Error('La imagen es demasiado grande. Máximo 5MB');
+          }
+
+          const fileExt = file.name.split('.').pop();
+          const fileName = `${Date.now()}_${Math.random().toString(36).substr(2, 9)}.${fileExt}`;
+          const filePath = `mesas/${fileName}`;
+          
+          // Subir a Supabase Storage
+          const { error: uploadError } = await window.supabase.storage
+            .from('mesas')
+            .upload(filePath, file, {
+              cacheControl: '3600',
+              upsert: false
+            });
+          
+          if (uploadError) throw uploadError;
+          
+          // Obtener URL pública
+          const { data: { publicUrl } } = window.supabase.storage
+            .from('mesas')
+            .getPublicUrl(filePath);
+          
+          imagen_url = publicUrl;
+          
+          // Eliminar imagen anterior si existe
+          if (imagenAnterior) {
+            const nombreArchivoAnterior = imagenAnterior.split('/').pop();
+            if (nombreArchivoAnterior) {
+              await window.supabase.storage
+                .from('mesas')
+                .remove([`mesas/${nombreArchivoAnterior}`])
+                .catch(console.error);
+            }
+          }
+        } else if (editando) {
+          imagen_url = imagenAnterior;
+        }
+
+        // Crear objeto mesa
+        const mesaData = {
+          numero: parseInt(numero),
+          capacidad: parseInt(capacidad),
+          ubicacion: ubicacion,
+          estado: 'libre'
+        };
+
+        if (descripcion && descripcion.trim() !== '') {
+          mesaData.descripcion = descripcion;
+        }
+
+        if (imagen_url !== null) {
+          mesaData.imagen_url = imagen_url;
+        }
+
+        // Guardar en BD
+        let error;
+        if (editando) {
+          const { data: mesaExistente } = await window.supabase
+            .from('mesas')
+            .select('id')
+            .eq('numero', numero)
+            .neq('id', id)
+            .single();
+
+          if (mesaExistente) {
+            throw new Error('Ya existe una mesa con ese número');
+          }
+
+          ({ error } = await window.supabase
+            .from('mesas')
+            .update(mesaData)
+            .eq('id', id));
+        } else {
+          const { data: mesaExistente } = await window.supabase
+            .from('mesas')
+            .select('id')
+            .eq('numero', numero)
+            .single();
+
+          if (mesaExistente) {
+            throw new Error('Ya existe una mesa con ese número');
+          }
+
+          ({ error } = await window.supabase
+            .from('mesas')
+            .insert([mesaData]));
+        }
+
+        if (error) throw error;
+
+        showStatusMessage(`✅ Mesa ${editando ? 'actualizada' : 'creada'} correctamente`, 'success');
+        resetForm();
+        await cargarMesas();
+
+      } catch (error) {
+        console.error('❌ Error guardando mesa:', error);
+        showStatusMessage(`❌ Error: ${error.message}`, 'error');
+      } finally {
+        toggleButtonLoading('btnSubmit', false);
+      }
+    }
+
+    // Editar mesa
+    async function editarMesa(id) {
+      try {
+        const { data: mesa, error } = await window.supabase
+          .from('mesas')
+          .select('*')
+          .eq('id', id)
+          .single();
+
+        if (error) throw error;
+
+        // Rellenar formulario
+        document.getElementById('mesaId').value = mesa.id;
+        document.getElementById('numeroMesa').value= mesa.numero;
+document.getElementById('capacidadMesa').value = mesa.capacidad;
+document.getElementById('ubicacionMesa').value = mesa.ubicacion;
+document.getElementById('descripcionMesa').value = mesa.descripcion || '';
+    // Mostrar imagen actual si existe
+    if (mesa.imagen_url) {
+      const previewImg = document.getElementById('imagenPreviewImgMesa');
+      const preview = document.getElementById('imagenPreviewMesa');
+      if (previewImg && preview) {
+        previewImg.src = mesa.imagen_url;
+        preview.style.display = 'block';
+      }
+    }
+
+    // Cambiar a modo edición
+    editando = true;
+    document.getElementById('formTitle').textContent = '✏️ Editar Mesa';
+    document.getElementById('btnSubmitText').textContent = '💾 Actualizar Mesa';
+    document.getElementById('btnCancel').style.display = 'inline-block';
+
+    // Scroll al formulario
+    document.querySelector('.form-section').scrollIntoView({ 
+      behavior: 'smooth',
+      block: 'start'
+    });
+
+  } catch (error) {
+    console.error('❌ Error cargando mesa para editar:', error);
+    showStatusMessage('❌ Error al cargar la mesa para editar', 'error');
+  }
+}
+
+// Eliminar mesa
+async function eliminarMesa(id) {
+  const mesa = todasLasMesas.find(m => m.id === id);
+  if (!mesa) return;
+
+  if (!confirm(`¿Estás seguro de que quieres eliminar la Mesa ${mesa.numero}? Esta acción no se puede deshacer.`)) {
+    return;
+  }
+
+  try {
+    const { error } = await window.supabase
+      .from('mesas')
+      .delete()
+      .eq('id', id);
+
+    if (error) throw error;
+
+    showStatusMessage('✅ Mesa eliminada correctamente', 'success');
+    await cargarMesas();
+
+  } catch (error) {
+    console.error('❌ Error eliminando mesa:', error);
+    showStatusMessage('❌ Error al eliminar la mesa: ' + error.message, 'error');
+  }
+}
+
+// Exportar mesas a Excel
+function exportarMesas() {
+  if (todasLasMesas.length === 0) {
+    showStatusMessage('❌ No hay datos para exportar', 'error');
+    return;
+  }
+
+  try {
+    // Preparar datos con formato mejorado
+    const datos = todasLasMesas.map(mesa => ({
+      'ID': mesa.id,
+      'Número': mesa.numero,
+      'Capacidad': mesa.capacidad,
+      'Ubicación': mesa.ubicacion,
+      'Estado': mesa.estado,
+      'Descripción': mesa.descripcion || '',
+      'Creada': new Date(mesa.created_at).toLocaleDateString('es-ES'),
+      'Actualizada': new Date(mesa.updated_at).toLocaleDateString('es-ES')
+    }));
+
+    // Crear workbook
+    const wb = XLSX.utils.book_new();
+    
+    // Hoja principal de datos
+    const ws = XLSX.utils.json_to_sheet(datos);
+    
+    // Ajustar anchos de columna
+    const wscols = [
+      { wch: 5 },    // ID
+      { wch: 8 },    // Número
+      { wch: 10 },   // Capacidad
+      { wch: 15 },   // Ubicación
+      { wch: 12 },   // Estado
+      { wch: 25 },   // Descripción
+      { wch: 12 },   // Creada
+      { wch: 12 }    // Actualizada
+    ];
+    ws['!cols'] = wscols;
+    
+    // Agregar hoja al workbook
+    XLSX.utils.book_append_sheet(wb, ws, "Mesas");
+    
+    // Generar archivo
+    const fecha = new Date().toISOString().split('T')[0];
+    XLSX.writeFile(wb, `Mesas_GUSTU_${fecha}.xlsx`);
+    
+    showStatusMessage('✅ Excel exportado correctamente', 'success');
+    
+  } catch (error) {
+    console.error('❌ Error exportando mesas:', error);
+    showStatusMessage('❌ Error al exportar mesas', 'error');
+  }
+}
+
+// Resetear formulario
+function resetForm() {
+  editando = false;
+  document.getElementById('mesaForm').reset();
+  document.getElementById('mesaId').value = '';
+  document.getElementById('formTitle').textContent = '🆕 Agregar Nueva Mesa';
+  document.getElementById('btnSubmitText').textContent = '✅ Agregar Mesa';
+  document.getElementById('btnCancel').style.display = 'none';
+  eliminarImagenPreviewMesa();
+}
+
+// Función auxiliar para texto de estado
+function obtenerTextoEstado(estado) {
+  const estados = {
+    'libre': '✅ Libre',
+    'ocupada': '🚀 Ocupada',
+    'reservada': '📅 Reservada',
+    'mantenimiento': '🔧 Mantenimiento'
+  };
+  return estados[estado] || estado;
+}
+
+// Función para mostrar mensajes de estado
+function showStatusMessage(message, type = 'info', autoHide = 5000) {
+  const statusElement = document.getElementById('statusMessage');
+  statusElement.textContent = message;
+  statusElement.className = `status-message status-${type}`;
+  statusElement.style.display = 'block';
+  
+  if (autoHide) {
+    setTimeout(() => {
+      statusElement.style.display = 'none';
+    }, autoHide);
+  }
+}
+
+// Función auxiliar para loading de botones
+function toggleButtonLoading(buttonId, isLoading) {
+  const button = document.getElementById(buttonId);
+  const textSpan = document.getElementById(buttonId + 'Text');
+  const loadingSpan = document.getElementById(buttonId + 'Loading');
+  
+  if (!button) return;
+  
+  if (isLoading) {
+    button.disabled = true;
+    if (textSpan) textSpan.style.display = 'none';
+    if (loadingSpan) loadingSpan.style.display = 'inline';
+  } else {
+    button.disabled = false;
+    if (textSpan) textSpan.style.display = 'inline';
+    if (loadingSpan) loadingSpan.style.display = 'none';
+  }
+}
+
+// Inicializar cuando se cargue la página
+document.addEventListener('DOMContentLoaded', initMesas);
+  </script>
+  <style>
+/* Estilos para preview de imagen */
+.imagen-preview {
+  margin-top: 15px;
+  padding: 15px;
+  background: #f8f9fa;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.imagen-preview img {
+  max-width: 300px;
+  max-height: 200px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+/* Estilos para tabla con imágenes */
+.mesa-imagen-cell {
+  text-align: center;
+  padding: 10px;
+}
+
+.mesa-imagen-table {
+  width: 80px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.mesa-imagen-table:hover {
+  transform: scale(1.1);
+}
+
+.mesa-imagen-placeholder {
+  width: 80px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 8px;
+  font-size: 24px;
+  margin: 0 auto;
+}
+
+/* Modal para ver imagen ampliada */
+.modal-imagen-ampliada {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0,0,0,0.9);
+}
+
+.modal-imagen-ampliada-content {
+  position: relative;
+  margin: auto;
+  padding: 20px;
+  max-width: 90%;
+  max-height: 90vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+.modal-imagen-ampliada img {
+  max-width: 100%;
+  max-height: 90vh;
+  border-radius: 10px;
+}
+
+.close-imagen-modal {
+  position: absolute;
+  top: 20px;
+  right: 30px;
+  color: white;
+  font-size: 40px;
+  font-weight: bold;
+  cursor: pointer;
+  z-index: 1001;
+}
+
+.close-imagen-modal:hover {
+  color: #f1f1f1;
+}
+
+/* Estilos para modales de detalles */
+.modal {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0,0,0,0.7);
+  overflow-y: auto;
+}
+
+.modal-content {
+  background-color: #fefefe;
+  margin: 5% auto;
+  padding: 0;
+  border-radius: 15px;
+  width: 90%;
+  max-width: 700px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+
+.reservas-modal-content {
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.modal-header {
+  padding: 20px;
+  border-bottom: 2px solid #e9ecef;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 15px 15px 0 0;
+}
+
+.modal-header h2 {
+  margin: 0;
+}
+
+.close-modal {
+  color: white;
+  font-size: 35px;
+  font-weight: bold;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  line-height: 1;
+}
+
+.close-modal:hover {
+  opacity: 0.8;
+}
+
+.modal-body {
+  padding: 20px;
+}
+
+.reserva-detalle-card {
+  background: #f8f9fa;
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.reserva-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #dee2e6;
+}
+
+.reserva-header h3 {
+  margin: 0;
+  color: #2c3e50;
+}
+
+.reserva-info {
+  margin-bottom: 15px;
+}
+
+.reserva-field {
+  padding: 8px 0;
+  color: #555;
+}
+
+.pedidos-section {
+  background: white;
+  padding: 15px;
+  border-radius: 8px;
+  margin-top: 10px;
+}
+
+.pedido-info {
+  background: #f1f3f5;
+  padding: 10px;
+  border-radius: 5px;
+  margin-top: 10px;
+}
+
+.platos-list {
+  margin-top: 8px;
+  font-size: 14px;
+  color: #666;
+}
+
+.no-pedidos, .no-platos, .no-reservas {
+  text-align: center;
+  color: #7f8c8d;
+  padding: 20px;
+  font-style: italic;
+}
+
+.reserva-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 15px;
+  padding-top: 15px;
+  border-top: 1px solid #dee2e6;
+}
+  </style>
+</body>
+</html>

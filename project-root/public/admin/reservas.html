@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestión de Reservas - Panel Admin</title>
+  <link rel="stylesheet" href="../style/admin.css/reservas.css">
+  <script src="../js/supabaseClient.js"></script>
+  <script src="../js/auth.js"></script>
+</head>
+<body>
+  <div class="admin-container">
+    <!-- Header -->
+    <header class="admin-header">
+      <h1>🍽️ Panel de Administración - GESTIÓN DE RESERVAS</h1>
+      <div class="admin-user">
+        <span id="adminWelcome">Cargando...</span>
+        <button onclick="logout()" class="btn btn-danger">🚪 Cerrar Sesión</button>
+      </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="admin-nav">
+      <a href="./dashboard.html">📊 Dashboard</a>
+      <a href="./reservas.html" class="nav-link active">📅 Gestión de Reservas</a>
+      <a href="./mesas.html">🪑 Gestión de Mesas</a>
+      <a href="./menu.html">🍴 Gestión de Menú</a>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="admin-main">
+      <!-- Mensajes de estado -->
+      <div id="statusMessage" style="display: none;"></div>
+
+      <!-- Filtros -->
+     <section class="filters-section">
+  <h2>🔍 Filtros</h2>
+  <div class="filters-grid">
+    <div class="filter-group">
+      <label for="filterEstado">Estado:</label>
+      <select id="filterEstado">
+        <option value="">Todos</option>
+        <option value="pending">Pendiente</option>
+        <option value="confirmed">Confirmada</option>
+        <option value="en_curso">En Curso</option>
+        <option value="completada">Completada</option>
+        <option value="cancelada">Cancelada</option>
+        <option value="expirada">Expirada</option>
+        <option value="no_show">No Show</option>
+      </select>
+    </div>
+    
+    <!-- FILTRO DE RANGO DE FECHAS -->
+    <div class="filter-group">
+      <label for="filterFechaDesde">Desde:</label>
+      <input type="date" id="filterFechaDesde">
+    </div>
+    
+    <div class="filter-group">
+      <label for="filterFechaHasta">Hasta:</label>
+      <input type="date" id="filterFechaHasta">
+    </div>
+    
+    <div class="filter-group">
+      <label for="filterMesa">Mesa:</label>
+      <select id="filterMesa">
+        <option value="">Todas</option>
+      </select>
+    </div>
+    
+    <div class="filter-actions">
+      <button onclick="aplicarFiltros()" class="btn btn-primary">🔍 Aplicar Filtros</button>
+      <button onclick="limpiarFiltros()" class="btn btn-secondary">🔄 Limpiar</button>
+    </div>
+  </div>
+</section>
+      <!-- Estadísticas Rápidas -->
+      <section class="stats-section">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon">📅</div>
+            <div class="stat-info">
+              <div class="stat-value" id="totalReservas">0</div>
+              <div class="stat-label">Total Reservas</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">⏳</div>
+            <div class="stat-info">
+              <div class="stat-value" id="reservasHoy">0</div>
+              <div class="stat-label">Hoy</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">✅</div>
+            <div class="stat-info">
+              <div class="stat-value" id="reservasConfirmadas">0</div>
+              <div class="stat-label">Confirmadas</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🚀</div>
+            <div class="stat-info">
+              <div class="stat-value" id="reservasEnCurso">0</div>
+              <div class="stat-label">En Curso</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Lista de reservas -->
+      <section class="table-section">
+        <div class="section-header">
+          <h2>📅 Todas las Reservas</h2>
+          <div class="section-actions">
+            <button onclick="exportarReservas()" class="btn btn-outline" title="Exportar a CSV">
+              📊 Exportar
+            </button>
+            <button onclick="cargarReservas()" class="btn btn-secondary">
+              <span id="btnActualizarText">🔄 Actualizar</span>
+              <span id="btnActualizarLoading" style="display: none;">⏳ Cargando...</span>
+            </button>
+          </div>
+        </div>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Cliente</th>
+                <th>Fecha/Hora</th>
+                <th>Mesa</th>
+                <th>Personas</th>
+                <th>Duración</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="reservasTableBody">
+              <tr>
+                <td colspan="8" style="text-align: center;">
+                  <div class="loading-spinner"></div> Cargando reservas...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        
+        <!-- Paginación -->
+        <div class="pagination" id="pagination" style="display: none;">
+          <button onclick="cambiarPagina(-1)" class="btn btn-outline" id="btnPrev">⬅️ Anterior</button>
+          <span id="pageInfo">Página 1 de 1</span>
+          <button onclick="cambiarPagina(1)" class="btn btn-outline" id="btnNext">Siguiente ➡️</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    let mesas = [];
+    let todasLasReservas = [];
+    let paginaActual = 1;
+    const reservasPorPagina = 15;
+    let filtrosActuales = {};
+
+    // Inicializar página de reservas
+    async function initReservas() {
+      console.log('🎯 Inicializando gestión de reservas...');
+      
+      // Verificar autenticación y permisos
+      const session = await checkAuth(true);
+      if (!session) return;
+
+      const isAdmin = await esUsuarioAdmin();
+      if (!isAdmin) {
+        alert('❌ Acceso denegado: Se requiere rol de administrador');
+        window.location.href = "../index.html";
+        return;
+      }
+
+      // Mostrar bienvenida
+      const { data: { user } } = await window.supabase.auth.getUser();
+      document.getElementById('adminWelcome').textContent = `Bienvenido, ${user.email}`;
+
+      // Cargar mesas para el filtro
+      await cargarMesas();
+
+      // Cargar reservas
+      await cargarReservas();
+
+      // Cargar estadísticas
+      await cargarEstadisticas();
+
+      // Event listeners para filtros
+      document.getElementById('filterEstado').addEventListener('change', aplicarFiltros);
+      document.getElementById('filterFecha').addEventListener('change', aplicarFiltros);
+      document.getElementById('filterMesa').addEventListener('change', aplicarFiltros);
+
+      console.log('✅ Gestión de reservas inicializada');
+    }
+
+    // Cargar mesas para el filtro
+    async function cargarMesas() {
+      try {
+        const { data, error } = await window.supabase
+          .from('mesas')
+          .select('id, numero')
+          .order('numero');
+
+        if (error) throw error;
+
+        mesas = data;
+        const select = document.getElementById('filterMesa');
+        select.innerHTML = '<option value="">Todas</option>';
+        
+        data.forEach(mesa => {
+          const option = document.createElement('option');
+          option.value = mesa.id;
+          option.textContent = `Mesa ${mesa.numero}`;
+          select.appendChild(option);
+        });
+
+      } catch (error) {
+        console.error('❌ Error cargando mesas:', error);
+      }
+    }
+
+    // Cargar estadísticas
+    async function cargarEstadisticas() {
+      try {
+        const hoy = new Date().toISOString().split('T')[0];
+        
+        const [totalReservas, reservasHoy, reservasConfirmadas, reservasEnCurso] = await Promise.all([
+          window.supabase.from('reservas').select('id', { count: 'exact' }),
+          window.supabase.from('reservas').select('id', { count: 'exact' })
+            .gte('fecha_inicio', `${hoy}T00:00:00`)
+            .lte('fecha_inicio', `${hoy}T23:59:59`),
+          window.supabase.from('reservas').select('id', { count: 'exact' })
+            .eq('status', 'confirmed'),
+          window.supabase.from('reservas').select('id', { count: 'exact' })
+            .eq('status', 'en_curso')
+        ]);
+
+        document.getElementById('totalReservas').textContent = totalReservas.count || 0;
+        document.getElementById('reservasHoy').textContent = reservasHoy.count || 0;
+        document.getElementById('reservasConfirmadas').textContent = reservasConfirmadas.count || 0;
+        document.getElementById('reservasEnCurso').textContent = reservasEnCurso.count || 0;
+
+      } catch (error) {
+        console.error('❌ Error cargando estadísticas:', error);
+      }
+    }
+
+    // Cargar reservas desde Supabase - VERSIÓN CORREGIDA
+ async function cargarReservas(filtros = {}) {
+    try {
+      filtrosActuales = filtros;
+      
+      const tbody = document.getElementById('reservasTableBody');
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align: center;"><div class="loading-spinner"></div> Cargando reservas...</td></tr>';
+      
+      toggleButtonLoading('btnActualizar', true);
+
+      // CONSULTA CORREGIDA - Sin join a profiles
+      let query = window.supabase
+        .from('reservas')
+        .select(`
+          id,
+          user_id,
+          fecha_inicio,
+          fecha_fin,
+          duracion_min,
+          cantidad_personas,
+          status,
+          mesa_id,
+          mesas (numero, capacidad, ubicacion)
+        `)
+        .order('fecha_inicio', { ascending: false });
+
+      // Aplicar filtros
+      if (filtros.estado) {
+        query = query.eq('status', filtros.estado);
+      }
+      
+      // FILTRO DE RANGO DE FECHAS
+      if (filtros.fechaDesde && filtros.fechaHasta) {
+        const fechaDesdeISO = new Date(filtros.fechaDesde).toISOString();
+        const fechaHastaISO = new Date(new Date(filtros.fechaHasta).setHours(23, 59, 59)).toISOString();
+        
+        query = query.gte('fecha_inicio', fechaDesdeISO)
+                     .lte('fecha_inicio', fechaHastaISO);
+      } else if (filtros.fechaDesde) {
+        query = query.gte('fecha_inicio', new Date(filtros.fechaDesde).toISOString());
+      } else if (filtros.fechaHasta) {
+        query = query.lte('fecha_inicio', new Date(filtros.fechaHasta).toISOString());
+      }
+      
+      if (filtros.mesa) {
+        query = query.eq('mesa_id', filtros.mesa);
+      }
+
+      const { data: reservas, error } = await query;
+
+      if (error) throw error;
+      
+      todasLasReservas = reservas || [];
+      
+      // Cargar nombres por separado
+      const userIds = [...new Set(reservas.map(r => r.user_id))];
+      const userNames = await cargarNombresUsuarios(userIds);
+      
+      window.reservaUserNames = userNames;
+      
+      mostrarPagina(1);
+      toggleButtonLoading('btnActualizar', false);
+
+    } catch (error) {
+      console.error('❌ Error cargando reservas:', error);
+      const tbody = document.getElementById('reservasTableBody');
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #e74c3c;">❌ Error cargando reservas</td></tr>';
+      toggleButtonLoading('btnActualizar', false);
+      showStatusMessage('❌ Error al cargar las reservas', 'error');
+    }
+  }
+
+    // Mostrar página específica
+  function mostrarPagina(pagina) {
+  paginaActual = pagina;
+  const inicio = (pagina - 1) * reservasPorPagina;
+  const fin = inicio + reservasPorPagina;
+  const reservasPagina = todasLasReservas.slice(inicio, fin);
+  
+  const tbody = document.getElementById('reservasTableBody');
+  tbody.innerHTML = '';
+
+  if (reservasPagina.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #7f8c8d;">No hay reservas que coincidan con los filtros</td></tr>';
+    document.getElementById('pagination').style.display = 'none';
+    return;
+  }
+
+  // Renderizar reservas con nombres (ya vienen en el join)
+  reservasPagina.forEach(reserva => {
+    const fecha = new Date(reserva.fecha_inicio);
+    const fechaFin = new Date(reserva.fecha_fin);
+    const nombreUsuario = reserva.profiles?.full_name || 'Cliente';
+    
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>#${reserva.id}</strong></td>
+      <td>
+        <div class="user-info">
+          <div class="user-name">${nombreUsuario}</div>
+          <div class="user-id">${reserva.user_id?.substring(0, 8)}...</div>
+        </div>
+      </td>
+      <td>
+        <div class="fecha-info">
+          <div class="fecha">${fecha.toLocaleDateString('es-ES')}</div>
+          <div class="hora">${fecha.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</div>
+        </div>
+      </td>
+      <td>
+        <div class="mesa-info">
+          <div class="mesa-numero">${reserva.mesas?.numero || 'N/A'}</div>
+          <div class="mesa-detalle">${reserva.mesas?.capacidad || '?'} pers. • ${reserva.mesas?.ubicacion || 'N/A'}</div>
+        </div>
+      </td>
+      <td>${reserva.cantidad_personas}</td>
+      <td>${reserva.duracion_min} min</td>
+      <td><span class="status-badge status-${reserva.status}">${obtenerTextoEstado(reserva.status)}</span></td>
+      <td>
+        <div class="action-buttons">
+          ${reserva.status === 'pending' ? `
+            <button onclick="cambiarEstadoReserva(${reserva.id}, 'confirmed')" class="btn btn-success btn-sm" title="Confirmar">✅</button>
+          ` : ''}
+          
+          ${reserva.status === 'confirmed' ? `
+            <button onclick="cambiarEstadoReserva(${reserva.id}, 'en_curso')" class="btn btn-warning btn-sm" title="Check-in">🚀</button>
+          ` : ''}
+          
+          ${reserva.status === 'en_curso' ? `
+            <button onclick="cambiarEstadoReserva(${reserva.id}, 'completada')" class="btn btn-info btn-sm" title="Check-out">🏁</button>
+          ` : ''}
+          
+          ${['pending', 'confirmed'].includes(reserva.status) ? `
+            <button onclick="cambiarEstadoReserva(${reserva.id}, 'cancelada')" class="btn btn-danger btn-sm" title="Cancelar">❌</button>
+          ` : ''}
+          
+          <button onclick="verDetallesReserva(${reserva.id})" class="btn btn-outline btn-sm" title="Detalles">👁️</button>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // Configurar paginación
+  configurarPaginacion();
+}
+
+    // Cargar nombres de usuarios
+    // EN cargarNombresUsuarios - REEMPLAZAR con:
+async function cargarNombresUsuarios(userIds) {
+  if (userIds.length === 0) return {};
+  
+  try {
+    const { data: usuarios, error } = await window.supabase
+      .from('profiles')
+      .select('user_id, full_name')
+      .in('user_id', userIds);
+
+    if (error) throw error;
+
+    const userNames = {};
+    usuarios?.forEach(usuario => {
+      userNames[usuario.user_id] = usuario.full_name || 'Usuario';
+    });
+
+    return userNames;
+  } catch (error) {
+    console.warn('❌ Error cargando nombres de usuarios:', error);
+    return {};
+  }
+}
+    // Configurar paginación
+    function configurarPaginacion() {
+      const totalPaginas = Math.ceil(todasLasReservas.length / reservasPorPagina);
+      const pagination = document.getElementById('pagination');
+      
+      if (totalPaginas <= 1) {
+        pagination.style.display = 'none';
+        return;
+      }
+
+      pagination.style.display = 'flex';
+      document.getElementById('pageInfo').textContent = `Página ${paginaActual} de ${totalPaginas}`;
+      
+      document.getElementById('btnPrev').disabled = paginaActual === 1;
+      document.getElementById('btnNext').disabled = paginaActual === totalPaginas;
+    }
+
+    // Cambiar página
+    function cambiarPagina(direccion) {
+      const nuevaPagina = paginaActual + direccion;
+      const totalPaginas = Math.ceil(todasLasReservas.length / reservasPorPagina);
+      
+      if (nuevaPagina >= 1 && nuevaPagina <= totalPaginas) {
+        mostrarPagina(nuevaPagina);
+      }
+    }
+
+    // Aplicar filtros
+    function aplicarFiltros() {
+    const estado = document.getElementById('filterEstado').value;
+    const fechaDesde = document.getElementById('filterFechaDesde').value;
+    const fechaHasta = document.getElementById('filterFechaHasta').value;
+    const mesa = document.getElementById('filterMesa').value;
+
+    const filtros = {};
+    if (estado) filtros.estado = estado;
+    if (fechaDesde) filtros.fechaDesde = fechaDesde;
+    if (fechaHasta) filtros.fechaHasta = fechaHasta;
+    if (mesa) filtros.mesa = mesa;
+
+    cargarReservas(filtros);
+  }
+    // Limpiar filtros
+  function limpiarFiltros() {
+    document.getElementById('filterEstado').value = '';
+    document.getElementById('filterFechaDesde').value = '';
+    document.getElementById('filterFechaHasta').value = '';
+    document.getElementById('filterMesa').value = '';
+    cargarReservas();
+  }
+    // Cambiar estado de reserva
+    async function cambiarEstadoReserva(idReserva, nuevoEstado) {
+      try {
+        const { error } = await window.supabase
+          .from('reservas')
+          .update({ status: nuevoEstado })
+          .eq('id', idReserva);
+
+        if (error) throw error;
+
+        showStatusMessage(`✅ Reserva #${idReserva} actualizada a: ${obtenerTextoEstado(nuevoEstado)}`, 'success');
+        
+        // Recargar datos
+        await cargarReservas(filtrosActuales);
+        await cargarEstadisticas();
+
+      } catch (error) {
+        console.error('❌ Error cambiando estado:', error);
+        showStatusMessage(`❌ Error al cambiar estado: ${error.message}`, 'error');
+      }
+    }
+
+    // Ver detalles de reserva
+    function verDetallesReserva(idReserva) {
+      const reserva = todasLasReservas.find(r => r.id === idReserva);
+      if (reserva) {
+        const fecha = new Date(reserva.fecha_inicio);
+        const fechaFin = new Date(reserva.fecha_fin);
+        
+        const detalles = `
+Reserva #${reserva.id}
+------------------------
+Fecha: ${fecha.toLocaleDateString('es-ES')}
+Hora: ${fecha.toLocaleTimeString('es-ES')}
+Duración: ${reserva.duracion_min} minutos
+Personas: ${reserva.cantidad_personas}
+Mesa: ${reserva.mesas?.numero || 'N/A'} (${reserva.mesas?.capacidad || '?'} personas)
+Ubicación: ${reserva.mesas?.ubicacion || 'N/A'}
+Estado: ${obtenerTextoEstado(reserva.status)}
+        `;
+        
+        alert(detalles);
+      }
+    }
+
+    // Exportar reservas a Excel (XLSX)
+async function exportarReservas() {
+    try {
+      // CONSULTA CORREGIDA - Sin join a profiles
+      const { data: reservas, error } = await window.supabase
+        .from('reservas')
+        .select(`
+          *,
+          mesas (numero)
+        `)
+        .order('fecha_inicio', { ascending: false });
+      
+      if (error) throw error;
+      
+      if (reservas.length === 0) {
+        showStatusMessage('❌ No hay reservas para exportar', 'error');
+        return;
+      }
+      
+      // Cargar nombres de usuarios por separado
+      const userIds = [...new Set(reservas.map(r => r.user_id))];
+      const userNames = await cargarNombresUsuariosExport(userIds);
+      
+      // Preparar datos con nombres
+      const datos = reservas.map(reserva => {
+        const fechaInicio = new Date(reserva.fecha_inicio);
+        const fechaFin = new Date(reserva.fecha_fin);
+        const usuario = userNames[reserva.user_id] || {};
+        
+        return {
+          'ID': reserva.id,
+          'Cliente': usuario.full_name || 'N/A',
+          'Email': usuario.email || 'N/A',
+          'Teléfono': usuario.phone || 'N/A',
+          'Fecha': fechaInicio.toLocaleDateString('es-ES'),
+          'Hora Inicio': fechaInicio.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
+          'Hora Fin': fechaFin.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
+          'Mesa': reserva.mesas?.numero || 'N/A',
+          'Personas': reserva.cantidad_personas,
+          'Duración (min)': reserva.duracion_min,
+          'Estado': reserva.status,
+          'Creado': new Date(reserva.created_at).toLocaleString('es-ES')
+        };
+      });
+      
+      // Crear workbook
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(datos);
+      
+      // Configurar anchos de columna
+      const wscols = [
+        { wch: 5 }, { wch: 20 }, { wch: 25 }, { wch: 12 },
+        { wch: 12 }, { wch: 10 }, { wch: 10 }, { wch: 6 },
+        { wch: 8 }, { wch: 10 }, { wch: 12 }, { wch: 20 }
+      ];
+      ws['!cols'] = wscols;
+      
+      XLSX.utils.book_append_sheet(wb, ws, "Reservas");
+      
+      // Generar archivo
+      const fecha = new Date().toISOString().split('T')[0];
+      XLSX.writeFile(wb, `Reservas_GUSTU_${fecha}.xlsx`);
+      
+      showStatusMessage('✅ Excel exportado correctamente', 'success');
+      
+    } catch (error) {
+      console.error('❌ Error exportando reservas:', error);
+      showStatusMessage('❌ Error al exportar reservas: ' + error.message, 'error');
+    }
+  }
+async function cargarNombresUsuariosExport(userIds) {
+    if (userIds.length === 0) return {};
+    
+    try {
+      // Primero obtener emails de auth.users
+      const { data: authUsers, error: errorAuth } = await window.supabase.auth.admin.listUsers();
+      
+      // Luego perfiles
+      const { data: usuarios, error } = await window.supabase
+        .from('profiles')
+        .select('user_id, full_name, phone')
+        .in('user_id', userIds);
+
+      if (error) throw error;
+
+      const userNames = {};
+      
+      // Combinar datos
+      userIds.forEach(userId => {
+        const authUser = authUsers?.users?.find(u => u.id === userId);
+        const profile = usuarios?.find(u => u.user_id === userId);
+        
+        userNames[userId] = {
+          email: authUser?.email || 'N/A',
+          full_name: profile?.full_name || 'Usuario',
+          phone: profile?.phone || ''
+        };
+      });
+
+      return userNames;
+    } catch (error) {
+      console.warn('❌ Error cargando datos de usuarios:', error);
+      
+      // Fallback: solo usar profiles
+      const { data: usuarios } = await window.supabase
+        .from('profiles')
+        .select('user_id, full_name, phone')
+        .in('user_id', userIds);
+      
+      const userNames = {};
+      userIds.forEach(userId => {
+        const profile = usuarios?.find(u => u.user_id === userId);
+        userNames[userId] = {
+          email: 'N/A',
+          full_name: profile?.full_name || 'Usuario',
+          phone: profile?.phone || ''
+        };
+      });
+      
+      return userNames;
+    }
+  }
+    // Función auxiliar para texto de estado
+    function obtenerTextoEstado(status) {
+      const estados = {
+        'pending': '⏳ Pendiente',
+        'confirmed': '✅ Confirmada',
+        'en_curso': '🚀 En Curso',
+        'completada': '🏁 Completada',
+        'cancelada': '❌ Cancelada',
+        'expirada': '⌛ Expirada',
+        'no_show': '😔 No Show'
+      };
+      return estados[status] || status;
+    }
+
+    // Función para mostrar mensajes de estado
+    function showStatusMessage(message, type = 'info', autoHide = 5000) {
+      const statusElement = document.getElementById('statusMessage');
+      statusElement.textContent = message;
+      statusElement.className = `status-message status-${type}`;
+      statusElement.style.display = 'block';
+      
+      if (autoHide) {
+        setTimeout(() => {
+          statusElement.style.display = 'none';
+        }, autoHide);
+      }
+    }
+
+    // Función auxiliar para loading de botones
+    function toggleButtonLoading(buttonId, isLoading) {
+      const button = document.getElementById(buttonId);
+      const textSpan = document.getElementById(buttonId + 'Text');
+      const loadingSpan = document.getElementById(buttonId + 'Loading');
+      
+      if (!button) return;
+      
+      if (isLoading) {
+        button.disabled = true;
+        if (textSpan) textSpan.style.display = 'none';
+        if (loadingSpan) loadingSpan.style.display = 'inline';
+      } else {
+        button.disabled = false;
+        if (textSpan) textSpan.style.display = 'inline';
+        if (loadingSpan) loadingSpan.style.display = 'none';
+      }
+    }
+
+    // Inicializar cuando se cargue la página
+    document.addEventListener('DOMContentLoaded', initReservas);
+  </script>
+
+  <style>
+   /* Estilos para modales mejorados */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal-detalles {
+  background: white;
+  border-radius: 15px;
+  width: 90%;
+  max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+
+.modal-header {
+  padding: 20px;
+  border-bottom: 1px solid #e9ecef;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-header h2 {
+  margin: 0;
+  color: #2c3e50;
+}
+
+.close-modal {
+  background: none;
+  border: none;
+  font-size: 28px;
+  cursor: pointer;
+  color: #7f8c8d;
+}
+
+.modal-body {
+  padding: 20px;
+}
+
+.detalles-section {
+  margin-bottom: 25px;
+}
+
+.detalles-section h3 {
+  color: #3498db;
+  margin-bottom: 15px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #f1f1f1;
+}
+
+.detalle-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid #f8f9fa;
+}
+
+.detalle-label {
+  font-weight: 600;
+  color: #555;
+}
+
+.detalle-value {
+  color: #2c3e50;
+}
+
+.pedido-detalle {
+  background: #f8f9fa;
+  border-radius: 8px;
+  padding: 15px;
+  margin-bottom: 10px;
+}
+
+.pedido-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.pedido-id {
+  font-weight: bold;
+  color: #2c3e50;
+}
+
+.pedido-total {
+  font-weight: bold;
+  color: #27ae60;
+}
+
+.plato-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+  font-size: 14px;
+}
+
+.plato-nombre {
+  color: #555;
+}
+
+.plato-subtotal {
+  color: #7f8c8d;
+}
+
+.modal-footer {
+  padding: 20px;
+  border-top: 1px solid #e9ecef;
+  text-align: right;
+}
+  </style>
+</body>
+</html>

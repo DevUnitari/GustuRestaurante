@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GUSTU - Restaurante Gourmet</title>
+  <link rel="stylesheet" href="./style/index.css">
+</head>
+<body>
+  <header>
+    <div id="topbar"></div>
+    <nav>
+      <div class="nav-brand">
+        <h2>🍽️ GUSTU</h2>
+      </div>
+      <div class="nav-links">
+        <a href="#inicio">Inicio</a>
+        <a href="#nosotros">Nosotros</a>
+        <a href="#menu-destacado">Menú</a>
+        <a id="btnReservas" href="#">Reservas</a>
+        <a id="adminLink" href="./admin/dashboard.html" style="display:none">Admin</a>
+      </div>
+    </nav>
+  </header>
+
+  <section class="hero" id="inicio">
+    <h1>Experiencias Gastronómicas Inolvidables</h1>
+    <p>Descubre el sabor auténtico en cada bocado. Reserva tu mesa y disfruta de una experiencia culinaria única en GUSTU.</p>
+    <div class="cta-buttons">
+      <a href="./reserva.html" class="btn-primary">Reservar Mesa</a>
+      <a href="#menu-destacado" class="btn-secondary">Ver Menú</a>
+    </div>
+  </section>
+
+  <section class="features" id="nosotros">
+    <div class="feature-card">
+      <div class="feature-icon">🍴</div>
+      <h3>Gastronomía de Autor</h3>
+      <p>Nuestro chef ejecutivo crea platos únicos con ingredientes frescos y técnicas innovadoras.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🍷</div>
+      <h3>Amplia Selección de Vinos</h3>
+      <p>Contamos con una bodega exclusiva con los mejores vinos nacionales e internacionales.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🎉</div>
+      <h3>Eventos Especiales</h3>
+      <p>Celebra tus momentos especiales en un ambiente único y con servicio personalizado.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📍</div>
+      <h3>Ubicación Privilegiada</h3>
+      <p>Encuéntranos en el corazón de la ciudad, con fácil acceso y estacionamiento disponible.</p>
+    </div>
+  </section>
+
+  <!-- Nueva Sección de Menú Destacado -->
+  <section class="menu-destacado" id="menu-destacado">
+    <div class="menu-destacado-header">
+      <span class="section-subtitle">Nuestra Carta</span>
+      <h2>Menú Destacado</h2>
+      <p>Descubre una selección de nuestros platos más populares, preparados con ingredientes frescos y de la más alta calidad</p>
+    </div>
+
+    <div class="menu-categorias">
+      <button class="categoria-btn active" data-categoria="all">Todos</button>
+      <button class="categoria-btn" data-categoria="Entradas">Entradas</button>
+      <button class="categoria-btn" data-categoria="Principales">Principales</button>
+      <button class="categoria-btn" data-categoria="Postres">Postres</button>
+      <button class="categoria-btn" data-categoria="Bebidas">Bebidas</button>
+    </div>
+
+    <div class="menu-grid" id="menuGridHome">
+      <div class="loading-menu">🔄 Cargando menú...</div>
+    </div>
+
+    <div class="menu-cta">
+      <a href="./menu.html" class="btn-primary">Ver Menú Completo</a>
+    </div>
+  </section>
+
+  <section class="testimonials">
+    <h2>Lo Que Dicen Nuestros Clientes</h2>
+    <div class="testimonial-grid">
+      <div class="testimonial-card">
+        <div class="testimonial-text">
+          "Una experiencia gastronómica excepcional. Cada plato es una obra de arte y el servicio es impecable."
+        </div>
+        <div class="testimonial-author">- María González</div>
+      </div>
+      <div class="testimonial-card">
+        <div class="testimonial-text">
+          "El mejor restaurante de la ciudad. He celebrado varios eventos aquí y siempre superan mis expectativas."
+        </div>
+        <div class="testimonial-author">- Carlos Rodríguez</div>
+      </div>
+      <div class="testimonial-card">
+        <div class="testimonial-text">
+          "La atención al detalle es increíble. Desde la reserva hasta el postre, todo fue perfecto."
+        </div>
+        <div class="testimonial-author">- Ana Martínez</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-section">
+    <h2>¿Listo para una Experiencia Única?</h2>
+    <p>Reserva tu mesa ahora y descubre por qué somos el restaurante favorito de la ciudad.</p>
+    <div class="cta-buttons">
+      <a href="./reserva.html" class="btn-primary">Reservar Ahora</a>
+      <a href="./menu.html" class="btn-secondary">Ver Menú Completo</a>
+    </div>
+  </section>
+
+  <footer>
+    <div class="footer-content">
+      <div class="footer-section">
+        <h3>🍽️ GUSTU</h3>
+        <p>Restaurante gourmet con los mejores sabores y experiencias.</p>
+      </div>
+      <div class="footer-section">
+        <h4>Contacto</h4>
+        <p>📍 Av. Principal 123, Ciudad</p>
+        <p>📞 +1 234 567 890</p>
+        <p>✉️ info@gustu.com</p>
+      </div>
+      <div class="footer-section">
+        <h4>Horarios</h4>
+        <p>Lun - Vie: 12:00 - 23:00</p>
+        <p>Sáb - Dom: 11:00 - 00:00</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; 2023 GUSTU. Todos los derechos reservados.</p>
+    </div>
+  </footer>
+
+  <script src="./js/supabaseClient.js"></script>
+  <script src="./js/auth.js"></script>
+  <script>
+    (async function () {
+      const waitFor = (ms=50, attempts=60) => new Promise((res, rej) => {
+        let i=0; 
+        const t=setInterval(()=> {
+          i++; 
+          if(window.supabase && window.supabase.auth) { 
+            clearInterval(t); 
+            res(); 
+          }
+          if(i>=attempts){ 
+            clearInterval(t); 
+            rej(new Error('Supabase no disponible')); 
+          }
+        }, ms);
+      });
+      
+      try { 
+        await waitFor(); 
+      } catch(e){ 
+        console.error(e); 
+        return; 
+      }
+
+      const topbar = document.getElementById('topbar');
+      const btnReservas = document.getElementById('btnReservas');
+      const adminLink = document.getElementById('adminLink');
+
+      const { data: { session } } = await window.supabase.auth.getSession();
+      const user = session?.user;
+
+      if (!user) {
+        if (topbar) {
+          topbar.innerHTML = `
+            <div class="topbar-content">
+              <a href="./login.html" class="topbar-link">🔐 Iniciar Sesión</a> 
+              <span class="topbar-separator">|</span>
+              <a href="./register.html" class="topbar-link">📝 Registrarse</a>
+            </div>
+          `;
+        }
+        
+        if (btnReservas) {
+          btnReservas.addEventListener('click', (e) => {
+            e.preventDefault();
+            sessionStorage.setItem('return_to', './reserva.html');
+            window.location.href = './login.html';
+          });
+        }
+      } else {
+        let profile = null;
+        try {
+          const { data: p } = await window.supabase
+            .from('profiles')
+            .select('full_name, role, is_admin')
+            .eq('user_id', user.id)
+            .single();
+          profile = p;
+        } catch (err) {
+          console.warn('No profile', err);
+        }
+
+        if (topbar) {
+          const name = (profile && profile.full_name) ? profile.full_name : (user.email || 'Usuario');
+          topbar.innerHTML = `
+            <div class="topbar-content">
+              <span class="welcome-text">👋 Bienvenido, <strong>${name}</strong></span>
+              <button id="logoutBtnTop" class="logout-btn">🚪 Cerrar sesión</button>
+            </div>
+          `;
+          document.getElementById('logoutBtnTop').addEventListener('click', async () => { 
+            await window.logout(); 
+          });
+        }
+
+        if (profile && (profile.role === 'admin' || profile.is_admin === true)) {
+          if (adminLink) adminLink.style.display = 'inline';
+        } else {
+          if (adminLink) adminLink.style.display = 'none';
+        }
+
+        if (btnReservas) {
+          btnReservas.addEventListener('click', (e) => {
+            e.preventDefault();
+            window.location.href = './reserva.html';
+          });
+        }
+      }
+
+      // Cargar menú destacado
+      cargarMenuDestacado();
+    })();
+
+    // Función para cargar el menú destacado
+    async function cargarMenuDestacado() {
+      const menuGrid = document.getElementById('menuGridHome');
+      
+      try {
+        const { data: platos, error } = await window.supabase
+          .from('platos')
+          .select('*')
+          .eq('disponible', true)
+          .limit(6)
+          .order('nombre', { ascending: true });
+
+        if (error) throw error;
+
+        if (!platos || platos.length === 0) {
+          menuGrid.innerHTML = '<p class="no-menu">No hay platos disponibles en este momento.</p>';
+          return;
+        }
+
+        menuGrid.innerHTML = platos.map(plato => `
+          <div class="menu-item" data-categoria="${plato.categoria}">
+            <div class="menu-item-image">
+              ${plato.imagen_url 
+                ? `<img src="${plato.imagen_url}" alt="${plato.nombre}" loading="lazy">` 
+                : `<div class="menu-item-placeholder">🍽️</div>`
+              }
+            </div>
+            <div class="menu-item-content">
+              <div class="menu-item-header">
+                <h3>${plato.nombre}</h3>
+                <span class="menu-item-price">S/. ${plato.precio.toFixed(2)}</span>
+              </div>
+              <p class="menu-item-description">${plato.descripcion || 'Delicioso plato preparado con ingredientes frescos'}</p>
+              <span class="menu-item-categoria">${plato.categoria}</span>
+            </div>
+          </div>
+        `).join('');
+
+        // Agregar funcionalidad a los botones de categoría
+        setupCategoriaButtons();
+
+      } catch (error) {
+        console.error('Error cargando menú:', error);
+        menuGrid.innerHTML = '<p class="error-menu">Error al cargar el menú. Por favor, intenta más tarde.</p>';
+      }
+    }
+
+    // Configurar botones de categoría
+    function setupCategoriaButtons() {
+      const categoriaBtns = document.querySelectorAll('.categoria-btn');
+      const menuItems = document.querySelectorAll('.menu-item');
+
+      categoriaBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          // Remover active de todos los botones
+          categoriaBtns.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+
+          const categoria = btn.dataset.categoria;
+
+          // Filtrar items
+          menuItems.forEach(item => {
+            if (categoria === 'all' || item.dataset.categoria === categoria) {
+              item.style.display = 'block';
+              setTimeout(() => item.style.opacity = '1', 10);
+            } else {
+              item.style.opacity = '0';
+              setTimeout(() => item.style.display = 'none', 300);
+            }
+          });
+        });
+      });
+    }
+  </script>
+</body>
+</html>

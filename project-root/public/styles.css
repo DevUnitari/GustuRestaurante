@@ -1,0 +1,271 @@
+/* style.css - CSS del PANEL ADMIN (aislado bajo .admin-panel)
+   ---------------------------------------------------------
+   IMPORTANTE: Para que estos estilos se apliquen solo al admin,
+   las páginas del admin deben tener <body class="admin-panel">.
+*/
+
+/* Scope global del admin */
+.admin-panel {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  min-height: 100vh;
+  background: #f4f4f4;
+  color: #222;
+}
+
+/* Header del admin (solo dentro de .admin-panel) */
+.admin-panel header {
+  background: #222;
+  padding: 20px;
+  color: white;
+  box-sizing: border-box;
+}
+
+/* Botones y enlaces estilo admin */
+.admin-panel button,
+.admin-panel a.btn {
+  background: #ff4e00;
+  padding: 10px 20px;
+  display: inline-block;
+  color: white;
+  text-decoration: none;
+  border-radius: 5px;
+  border: none;
+  cursor: pointer;
+  transition: background 180ms ease;
+}
+
+.admin-panel button:hover,
+.admin-panel a.btn:hover {
+  background: #d03e00;
+}
+
+/* ===== ESTILOS PARA PANEL ADMIN ===== */
+.admin-panel .admin-container {
+  min-height: 100vh;
+  background: #f5f5f5;
+  box-sizing: border-box;
+}
+
+.admin-panel .admin-header {
+  background: #2c3e50;
+  color: white;
+  padding: 1rem 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.admin-panel .admin-user {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.admin-panel .admin-nav {
+  background: #34495e;
+  padding: 0 2rem;
+  display: flex;
+  gap: 0;
+  box-sizing: border-box;
+}
+
+.admin-panel .nav-link {
+  color: #ecf0f1;
+  padding: 1rem 1.5rem;
+  text-decoration: none;
+  transition: background 0.3s;
+  border-bottom: 3px solid transparent;
+  display: inline-block;
+}
+
+.admin-panel .nav-link:hover,
+.admin-panel .nav-link.active {
+  background: #2c3e50;
+  border-bottom-color: #3498db;
+}
+
+.admin-panel .admin-main {
+  padding: 2rem;
+  max-width: 1400px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+/* Métricas */
+.admin-panel .metrics-section {
+  margin-bottom: 2rem;
+}
+
+.admin-panel .metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+
+.admin-panel .metric-card {
+  background: white;
+  padding: 1.5rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  text-align: center;
+  border-left: 4px solid #3498db;
+}
+
+.admin-panel .metric-card:nth-child(2) { border-left-color: #2ecc71; }
+.admin-panel .metric-card:nth-child(3) { border-left-color: #f39c12; }
+.admin-panel .metric-card:nth-child(4) { border-left-color: #e74c3c; }
+
+.admin-panel .metric-value {
+  font-size: 2.5rem;
+  font-weight: bold;
+  color: #2c3e50;
+  margin: 0.5rem 0;
+}
+
+.admin-panel .metric-label {
+  color: #7f8c8d;
+  font-size: 0.9rem;
+}
+
+/* Tablas */
+.admin-panel .section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.admin-panel .table-container {
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  overflow: hidden;
+}
+
+.admin-panel .data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-panel .data-table th,
+.admin-panel .data-table td {
+  padding: 1rem;
+  text-align: left;
+  border-bottom: 1px solid #ecf0f1;
+}
+
+.admin-panel .data-table th {
+  background: #34495e;
+  color: white;
+  font-weight: 600;
+}
+
+.admin-panel .data-table tr:hover {
+  background: #f8f9fa;
+}
+
+/* Badges de estado */
+.admin-panel .status-badge {
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.admin-panel .status-pending { background: #fff3cd; color: #856404; }
+.admin-panel .status-confirmada { background: #d1edff; color: #004085; }
+.admin-panel .status-en_curso { background: #d4edda; color: #155724; }
+.admin-panel .status-completada { background: #e2e3e5; color: #383d41; }
+.admin-panel .status-cancelada { background: #f8d7da; color: #721c24; }
+.admin-panel .status-expirada { background: #f8d7da; color: #721c24; }
+
+/* Botones pequeños */
+.admin-panel .btn-sm {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8rem;
+  margin: 0 0.125rem;
+}
+
+/* Quick Actions */
+.admin-panel .quick-actions {
+  margin-top: 2rem;
+}
+
+.admin-panel .actions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+
+.admin-panel .action-card {
+  background: white;
+  padding: 1.5rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.admin-panel .input-field {
+  width: 100%;
+  padding: 0.5rem;
+  margin: 0.5rem 0;
+  border: 1px solid #bdc3c7;
+  border-radius: 4px;
+  box-sizing: border-box;
+}
+
+/* Botones de color */
+.admin-panel .btn-success { background: #27ae60; color: #fff; }
+.admin-panel .btn-warning { background: #f39c12; color: #fff; }
+.admin-panel .btn-danger  { background: #e74c3c; color: #fff; }
+.admin-panel .btn-secondary{ background: #95a5a6; color: #fff; }
+
+.admin-panel .btn-success:hover { background: #219a52; }
+.admin-panel .btn-warning:hover { background: #e67e22; }
+.admin-panel .btn-danger:hover  { background: #c0392b; }
+.admin-panel .btn-secondary:hover{ background: #7f8c8d; }
+
+/* Estados de loading */
+.admin-panel .loading {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.admin-panel .loading-spinner {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border: 3px solid #f3f3f3;
+  border-top: 3px solid #3498db;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Mensajes de estado */
+.admin-panel .status-message {
+  padding: 10px;
+  margin: 10px 0;
+  border-radius: 4px;
+  text-align: center;
+}
+
+.admin-panel .status-success {
+  background: #d4edda;
+  color: #155724;
+  border: 1px solid #c3e6cb;
+}
+
+.admin-panel .status-error {
+  background: #f8d7da;
+  color: #721c24;
+  border: 1px solid #f5c6cb;
+}

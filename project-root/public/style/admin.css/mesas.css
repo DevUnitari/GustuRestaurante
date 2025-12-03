@@ -1,0 +1,1112 @@
+/* mesas.css - Estilo premium para gestión de mesas */
+
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&family=Montserrat:wght@300;400;500;600;700;800&display=swap');
+
+:root {
+  --bg: #0a0a0a;
+  --surface: #111111;
+  --card-bg: #1a1a1a;
+  --text-primary: #ffffff;
+  --text-secondary: #b8b8b8;
+  --accent: #d4af37;
+  --accent-hover: #e8c457;
+  --accent-dark: #b89630;
+  --border: rgba(255, 255, 255, 0.08);
+  --success: #27ae60;
+  --warning: #f39c12;
+  --error: #e74c3c;
+  --info: #3498db;
+  --radius: 8px;
+  --shadow-sm: 0 4px 20px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.7);
+  --transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Reset y Base */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Montserrat', sans-serif;
+  background: var(--bg);
+  color: var(--text-primary);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* Admin Container */
+.admin-container {
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+/* Admin Header */
+.admin-header {
+  background: var(--surface);
+  padding: 25px 40px;
+  border-bottom: 2px solid var(--accent);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.admin-header h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 2rem;
+  color: var(--accent);
+  letter-spacing: 0.05em;
+  margin: 0;
+}
+
+.admin-user {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.admin-user span {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+/* Admin Navigation */
+.admin-nav {
+  background: var(--surface);
+  padding: 0 40px;
+  display: flex;
+  gap: 5px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+
+.admin-nav a {
+  padding: 18px 28px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 3px solid transparent;
+  transition: var(--transition);
+  white-space: nowrap;
+}
+
+.admin-nav a:hover {
+  color: var(--accent);
+  background: rgba(212, 175, 55, 0.05);
+}
+
+.admin-nav a.active,
+.admin-nav a.nav-link.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  background: rgba(212, 175, 55, 0.1);
+}
+
+/* Admin Main */
+.admin-main {
+  padding: 40px;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+/* Buttons */
+.btn {
+  padding: 12px 24px;
+  border: none;
+  border-radius: var(--radius);
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: var(--transition);
+  font-family: 'Montserrat', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent-dark), var(--accent));
+  color: var(--bg);
+  box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+}
+
+.btn-primary:hover {
+  background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(212, 175, 55, 0.4);
+}
+
+.btn-secondary {
+  background: var(--card-bg);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+}
+
+.btn-secondary:hover {
+  background: var(--surface);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--accent);
+  border: 2px solid var(--accent);
+}
+
+.btn-outline:hover {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.btn-danger {
+  background: var(--error);
+  color: white;
+}
+
+.btn-danger:hover {
+  background: #c0392b;
+  transform: translateY(-2px);
+}
+
+.btn-warning {
+  background: var(--warning);
+  color: var(--bg);
+}
+
+.btn-warning:hover {
+  background: #e67e22;
+}
+
+.btn-success {
+  background: var(--success);
+  color: white;
+}
+
+.btn-success:hover {
+  background: #229954;
+}
+
+.btn-info {
+  background: var(--info);
+  color: white;
+}
+
+.btn-info:hover {
+  background: #2980b9;
+}
+
+.btn-sm {
+  padding: 8px 16px;
+  font-size: 0.8rem;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* Stats Section */
+.stats-section {
+  margin-bottom: 40px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 25px;
+}
+
+.stat-card {
+  background: var(--card-bg);
+  padding: 30px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  transition: var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 100%;
+  background: var(--accent);
+  opacity: 0;
+  transition: var(--transition);
+}
+
+.stat-card:hover {
+  transform: translateY(-5px);
+  border-color: var(--accent);
+  box-shadow: var(--shadow-lg);
+}
+
+.stat-card:hover::before {
+  opacity: 1;
+}
+
+.stat-icon {
+  font-size: 3rem;
+  opacity: 0.9;
+  filter: grayscale(0.3);
+  transition: var(--transition);
+}
+
+.stat-card:hover .stat-icon {
+  filter: grayscale(0);
+  transform: scale(1.1);
+}
+
+.stat-info {
+  flex: 1;
+}
+
+.stat-value {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1;
+  font-family: 'Montserrat', sans-serif;
+  margin-bottom: 8px;
+}
+
+.stat-label {
+  color: var(--text-secondary);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* Form Section */
+.form-section {
+  background: var(--surface);
+  padding: 35px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 40px;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+}
+
+.section-header h2 {
+  font-size: 1.8rem;
+  color: var(--accent);
+  font-family: 'Cormorant Garamond', serif;
+  letter-spacing: 0.05em;
+  margin: 0;
+}
+
+.form-card {
+  background: var(--card-bg);
+  padding: 35px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 25px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.form-group.full-width {
+  grid-column: 1 / -1;
+}
+
+.form-group label {
+  font-weight: 600;
+  margin-bottom: 10px;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  letter-spacing: 0.03em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  padding: 14px 18px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  font-family: 'Montserrat', sans-serif;
+  transition: var(--transition);
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.1);
+}
+
+.form-group input::placeholder,
+.form-group textarea::placeholder {
+  color: var(--text-secondary);
+  opacity: 0.5;
+}
+
+.form-group textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+
+.form-hint {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-top: 8px;
+  font-style: italic;
+}
+
+.form-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 15px;
+  justify-content: center;
+  margin-top: 20px;
+  padding-top: 25px;
+  border-top: 1px solid var(--border);
+}
+
+/* Table Section */
+.table-section {
+  background: var(--surface);
+  padding: 35px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Table Container */
+.table-container {
+  overflow-x: auto;
+  margin-top: 25px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+  margin-top: 25px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+/* Table Styles */
+.data-table,
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.data-table thead,
+table thead {
+  background: var(--card-bg);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.data-table thead th,
+table thead th {
+  padding: 20px 24px;
+  text-align: left;
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  border-bottom: 2px solid var(--accent);
+  white-space: nowrap;
+  font-family: 'Montserrat', sans-serif;
+}
+
+.data-table tbody tr,
+table tbody tr {
+  background: var(--surface);
+  transition: var(--transition);
+  border-bottom: 1px solid var(--border);
+}
+
+.data-table tbody tr:hover,
+table tbody tr:hover {
+  background: var(--card-bg);
+  transform: scale(1.01);
+  box-shadow: 0 4px 20px rgba(212, 175, 55, 0.1);
+}
+
+.data-table tbody tr:last-child,
+table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.data-table tbody td,
+table tbody td {
+  padding: 24px;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  vertical-align: middle;
+}
+
+.data-table tbody td:first-child,
+table tbody td:first-child {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.section-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+/* Quick Filters */
+.quick-filters {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 25px;
+  flex-wrap: wrap;
+}
+
+.btn-filter {
+  padding: 10px 20px;
+  border: 2px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  border-radius: 25px;
+  cursor: pointer;
+  transition: var(--transition);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-family: 'Montserrat', sans-serif;
+}
+
+.btn-filter:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(212, 175, 55, 0.05);
+  transform: translateY(-2px);
+}
+
+.btn-filter.active {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--accent);
+  box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+}
+
+/* Status Badges */
+.status-badge {
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.status-libre {
+  background: rgba(39, 174, 96, 0.15);
+  color: var(--success);
+  border: 1px solid rgba(39, 174, 96, 0.3);
+}
+
+.status-ocupada {
+  background: rgba(231, 76, 60, 0.15);
+  color: var(--error);
+  border: 1px solid rgba(231, 76, 60, 0.3);
+}
+
+.status-reservada {
+  background: rgba(243, 156, 18, 0.15);
+  color: var(--warning);
+  border: 1px solid rgba(243, 156, 18, 0.3);
+}
+
+.status-mantenimiento {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+}
+
+/* Mesa Info Elements */
+.mesa-numero {
+  font-weight: 700;
+  color: var(--accent);
+  font-size: 1.4rem;
+  font-family: 'Cormorant Garamond', serif;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mesa-numero::before {
+  content: '🪑';
+  font-size: 1.2rem;
+  filter: grayscale(0.3);
+}
+
+.capacidad-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.capacidad-badge {
+  background: linear-gradient(135deg, var(--accent-dark), var(--accent));
+  color: var(--bg);
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  box-shadow: 0 2px 10px rgba(212, 175, 55, 0.3);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.capacidad-badge::before {
+  content: '👥';
+  font-size: 1rem;
+}
+
+.ubicacion-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.ubicacion-icon {
+  font-size: 1.1rem;
+  color: var(--accent);
+}
+
+.reservas-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.reservas-count {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.reservas-count::before {
+  content: '📋';
+  font-size: 1rem;
+}
+
+.reservas-count.has-reservas {
+  color: var(--warning);
+  font-weight: 700;
+}
+
+/* Action Buttons */
+.action-buttons {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.action-buttons .btn {
+  padding: 10px 18px;
+  font-size: 0.85rem;
+  min-width: auto;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.action-buttons .btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+}
+
+.btn-disabled {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  cursor: not-allowed;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* Loading States */
+.loading-spinner {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  border: 3px solid rgba(212, 175, 55, 0.2);
+  border-top: 3px solid var(--accent);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Status Message */
+.status-message {
+  padding: 18px 24px;
+  margin-bottom: 25px;
+  border-radius: var(--radius);
+  font-weight: 600;
+  border: 1px solid;
+  animation: slideIn 0.4s ease;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.status-success {
+  background: rgba(39, 174, 96, 0.15);
+  color: var(--success);
+  border-color: rgba(39, 174, 96, 0.3);
+}
+
+.status-error {
+  background: rgba(231, 76, 60, 0.15);
+  color: var(--error);
+  border-color: rgba(231, 76, 60, 0.3);
+}
+
+/* Modal Styles */
+.modal {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  background-color: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(5px);
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal-content {
+  background: var(--surface);
+  margin: 3% auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  max-width: 900px;
+  box-shadow: var(--shadow-lg);
+  animation: slideDown 0.4s ease;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-50px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.modal-header {
+  background: var(--card-bg);
+  padding: 25px 35px;
+  border-bottom: 2px solid var(--accent);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.modal-header h2 {
+  margin: 0;
+  color: var(--accent);
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.8rem;
+}
+
+.close-modal {
+  color: var(--text-secondary);
+  font-size: 2.5rem;
+  font-weight: 300;
+  cursor: pointer;
+  transition: var(--transition);
+  line-height: 1;
+}
+
+.close-modal:hover {
+  color: var(--accent);
+  transform: rotate(90deg);
+}
+
+.modal-body {
+  padding: 35px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.modal-body::-webkit-scrollbar {
+  width: 10px;
+}
+
+.modal-body::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+
+.modal-body::-webkit-scrollbar-thumb {
+  background: var(--accent-dark);
+  border-radius: 5px;
+}
+
+.modal-body::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+/* Modal para Reservas de Mesa */
+.reservas-modal-content {
+  max-width: 900px;
+  max-height: 85vh;
+  overflow-y: auto;
+  background: var(--surface);
+}
+
+.reservas-modal-content::-webkit-scrollbar {
+  width: 10px;
+}
+
+.reservas-modal-content::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+
+.reservas-modal-content::-webkit-scrollbar-thumb {
+  background: var(--accent-dark);
+  border-radius: 5px;
+}
+
+.reservas-modal-content::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+.reserva-detalle-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 25px;
+  margin-bottom: 20px;
+  transition: var(--transition);
+}
+
+.reserva-detalle-card:hover {
+  border-color: var(--accent);
+  transform: translateX(5px);
+  box-shadow: var(--shadow-sm);
+}
+
+.reserva-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--border);
+}
+
+.reserva-header h3 {
+  margin: 0;
+  color: var(--accent);
+  font-size: 1.4rem;
+  font-family: 'Cormorant Garamond', serif;
+}
+
+.reserva-info {
+  margin-bottom: 20px;
+}
+
+.reserva-field {
+  margin-bottom: 12px;
+  padding: 8px 0;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.reserva-field strong {
+  color: var(--text-primary);
+  margin-right: 8px;
+}
+
+.pedidos-section {
+  margin-top: 20px;
+  padding: 20px;
+  background: rgba(212, 175, 55, 0.05);
+  border-radius: var(--radius);
+  border: 1px solid rgba(212, 175, 55, 0.2);
+}
+
+.pedidos-section > strong {
+  display: block;
+  margin-bottom: 15px;
+  color: var(--accent);
+  font-size: 1.05rem;
+}
+
+.pedido-info {
+  background: var(--bg);
+  padding: 15px;
+  margin: 12px 0;
+  border-radius: var(--radius);
+  border-left: 4px solid var(--info);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+.pedido-info div {
+  margin-bottom: 8px;
+  color: var(--text-secondary);
+}
+
+.pedido-info div strong {
+  color: var(--text-primary);
+}
+
+.platos-list {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin-top: 10px;
+  padding-left: 15px;
+  border-left: 2px solid rgba(212, 175, 55, 0.3);
+  font-style: italic;
+}
+
+.platos-list strong {
+  color: var(--accent);
+  font-style: normal;
+}
+
+.no-platos,
+.no-pedidos,
+.no-reservas {
+  color: var(--text-secondary);
+  font-style: italic;
+  font-size: 0.9rem;
+  text-align: center;
+  padding: 20px;
+}
+
+.reserva-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 15px;
+  padding-top: 15px;
+  border-top: 1px solid var(--border);
+}
+
+/* Responsive Design */
+@media (max-width: 1200px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .form-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .form-section,
+  .table-section {
+    padding: 25px;
+  }
+
+  .form-card {
+    padding: 25px;
+    gap: 20px;
+  }
+  
+  .section-header {
+    flex-direction: column;
+    gap: 15px;
+    align-items: flex-start;
+  }
+  
+  .section-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  
+  .action-buttons {
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .action-buttons .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .quick-filters {
+    justify-content: center;
+  }
+
+  .reservas-modal-content {
+    max-width: 95%;
+  }
+
+  .reserva-detalle-card {
+    padding: 20px;
+  }
+
+  .reserva-actions {
+    flex-direction: column;
+  }
+
+  .reserva-actions .btn {
+    width: 100%;
+  }
+
+  /* Responsive Table */
+  .table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  table {
+    min-width: 800px;
+  }
+
+  table thead th {
+    padding: 16px;
+    font-size: 0.75rem;
+  }
+
+  table tbody td {
+    padding: 16px;
+    font-size: 0.85rem;
+  }
+
+  .mesa-numero {
+    font-size: 1.2rem;
+  }
+
+  .capacidad-badge {
+    padding: 6px 12px;
+    font-size: 0.8rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .form-section,
+  .table-section {
+    padding: 20px;
+  }
+
+  .form-card {
+    padding: 20px;
+  }
+
+  .stat-value {
+    font-size: 2rem;
+  }
+
+  .btn-filter {
+    font-size: 0.75rem;
+    padding: 8px 16px;
+  }
+
+  .mesa-numero {
+    font-size: 1.1rem;
+  }
+}
+
+/* Accesibilidad */
+*:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+/* Print Styles */
+@media print {
+  .form-section,
+  .section-actions,
+  .quick-filters,
+  .action-buttons,
+  .status-message {
+    display: none !important;
+  }
+  
+  .table-section {
+    padding: 0;
+  }
+  
+  .stat-card,
+  .reserva-detalle-card {
+    break-inside: avoid;
+    border: 1px solid #000;
+  }
+}

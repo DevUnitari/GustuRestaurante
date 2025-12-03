@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registro - GUSTU</title>
+  <link rel="stylesheet" href="./styles.css">
+    <link rel="stylesheet" href="./style/register.css">
+  <style>
+   
+  </style>
+</head>
+<body>
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-logo">🍽️</div>
+        <h1>Crear Cuenta</h1>
+        <p>Únete a GUSTU y descubre experiencias únicas</p>
+      </div>
+
+      <div id="errorMessage" class="error-message"></div>
+      <div id="successMessage" class="success-message"></div>
+
+      <form id="registerForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="firstName" class="form-label">👤 Nombre</label>
+            <input type="text" id="firstName" class="form-input" placeholder="Tu nombre" required>
+          </div>
+          <div class="form-group">
+            <label for="lastName" class="form-label">👤 Apellido</label>
+            <input type="text" id="lastName" class="form-input" placeholder="Tu apellido" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="email" class="form-label">📧 Correo Electrónico</label>
+          <input type="email" id="email" class="form-input" placeholder="tu@email.com" required>
+        </div>
+
+        <div class="form-group">
+          <label for="phone" class="form-label">📞 Teléfono (Opcional)</label>
+          <input type="tel" id="phone" class="form-input" placeholder="+1 234 567 890">
+        </div>
+
+        <div class="form-group">
+          <label for="password" class="form-label">🔒 Contraseña</label>
+          <input type="password" id="password" class="form-input" placeholder="Crea una contraseña segura" required>
+          <div id="passwordStrength" class="password-strength"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="confirmPassword" class="form-label">🔒 Confirmar Contraseña</label>
+          <input type="password" id="confirmPassword" class="form-input" placeholder="Repite tu contraseña" required>
+        </div>
+
+        <button type="submit" class="btn-auth">✅ Crear Cuenta</button>
+      </form>
+
+      <div class="auth-footer">
+        <p>¿Ya tienes una cuenta? <a href="./login.html">Inicia sesión aquí</a></p>
+        <p><a href="./index.html">← Volver al inicio</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="./js/supabaseClient.js"></script>
+  <script src="./js/auth.js"></script>
+  
+  <script>
+    document.getElementById('registerForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      
+      const firstName = document.getElementById('firstName').value;
+      const lastName = document.getElementById('lastName').value;
+      const email = document.getElementById('email').value;
+      const phone = document.getElementById('phone').value;
+      const password = document.getElementById('password').value;
+      const confirmPassword = document.getElementById('confirmPassword').value;
+      
+      const errorMessage = document.getElementById('errorMessage');
+      const successMessage = document.getElementById('successMessage');
+      
+      // Limpiar mensajes anteriores
+      errorMessage.style.display = 'none';
+      successMessage.style.display = 'none';
+      
+      // Validaciones
+      if (!firstName || !lastName || !email || !password || !confirmPassword) {
+        showError('Por favor, completa todos los campos obligatorios');
+        return;
+      }
+      
+      if (password !== confirmPassword) {
+        showError('Las contraseñas no coinciden');
+        return;
+      }
+      
+      if (password.length < 6) {
+        showError('La contraseña debe tener al menos 6 caracteres');
+        return;
+      }
+      
+      // Mostrar loading
+      const submitBtn = document.querySelector('.btn-auth');
+      const originalText = submitBtn.textContent;
+      submitBtn.textContent = '⏳ Creando cuenta...';
+      submitBtn.disabled = true;
+      
+      try {
+        // Registrar usuario
+        const { data, error } = await window.supabase.auth.signUp({ 
+          email, 
+          password,
+          options: {
+            data: {
+              first_name: firstName,
+              last_name: lastName,
+              phone: phone
+            }
+          }
+        });
+        
+        if (error) {
+          showError('Error: ' + error.message);
+          return;
+        }
+        
+        // Crear perfil si el registro fue exitoso
+        if (data.user) {
+          try {
+            const { error: profileError } = await window.supabase
+              .from('profiles')
+              .insert({
+                user_id: data.user.id,
+                full_name: `${firstName} ${lastName}`,
+                phone: phone,
+                role: 'user',
+                is_admin: false
+              });
+              
+            if (profileError) {
+              console.warn('Error creando perfil:', profileError);
+            }
+          } catch (profileErr) {
+            console.warn('Error en creación de perfil:', profileErr);
+          }
+        }
+        
+        showSuccess('¡Cuenta creada exitosamente! Revisa tu correo si es necesario confirmar.');
+        
+        // Redirigir después de un tiempo
+        setTimeout(() => {
+          window.location.href = './login.html';
+        }, 3000);
+        
+      } catch (error) {
+        console.error('Error en registro:', error);
+        showError('Error al procesar el registro');
+      } finally {
+        // Restaurar botón
+        submitBtn.textContent = originalText;
+        submitBtn.disabled = false;
+      }
+    });
+    
+    // Validación de fortaleza de contraseña en tiempo real
+    document.getElementById('password').addEventListener('input', function() {
+      const password = this.value;
+      const strengthElement = document.getElementById('passwordStrength');
+      
+      if (password.length === 0) {
+        strengthElement.textContent = '';
+        return;
+      }
+      
+      let strength = 'débil';
+      let strengthClass = 'strength-weak';
+      
+      if (password.length >= 8) {
+        strength = 'media';
+        strengthClass = 'strength-medium';
+      }
+      
+      if (password.length >= 10 && /[A-Z]/.test(password) && /[0-9]/.test(password) && /[^A-Za-z0-9]/.test(password)) {
+        strength = 'fuerte';
+        strengthClass = 'strength-strong';
+      }
+      
+      strengthElement.textContent = `Fortaleza: ${strength}`;
+      strengthElement.className = `password-strength ${strengthClass}`;
+    });
+    
+    function showError(message) {
+      const errorElement = document.getElementById('errorMessage');
+      errorElement.textContent = message;
+      errorElement.style.display = 'block';
+    }
+    
+    function showSuccess(message) {
+      const successElement = document.getElementById('successMessage');
+      successElement.textContent = message;
+      successElement.style.display = 'block';
+    }
+  </script>
+</body>
+</html>

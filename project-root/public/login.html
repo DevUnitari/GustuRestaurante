@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Iniciar Sesión - GUSTU</title>
+  <link rel="stylesheet" href="./styles.css">
+   <link rel="stylesheet" href="./style/login.css">
+  <style>
+   
+  </style>
+</head>
+<body>
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-logo">🍽️</div>
+        <h1>Iniciar Sesión</h1>
+        <p>Accede a tu cuenta de GUSTU</p>
+      </div>
+
+    <div id="loginMessage" class="login-message" style="display: none;"></div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="email" class="form-label">📧 Correo Electrónico</label>
+          <input type="email" id="email" class="form-input" placeholder="tu@email.com" required value="pablo@gmail.com">
+        </div>
+
+        <div class="form-group">
+          <label for="password" class="form-label">🔒 Contraseña</label>
+          <input type="password" id="password" class="form-input" placeholder="Tu contraseña" required>
+        </div>
+
+        <button type="submit" class="btn-auth">🚀 Iniciar Sesión</button>
+      </form>
+
+      <div class="auth-footer">
+        <p>¿No tienes una cuenta? <a href="./register.html">Regístrate aquí</a></p>
+        <p><a href="./index.html">← Volver al inicio</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="./js/supabaseClient.js"></script>
+  <script src="./js/auth.js"></script>
+  
+  <script>
+ // Modificar el submit del formulario:
+document.getElementById('loginForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  
+  const email = document.getElementById('email').value;
+  const password = document.getElementById('password').value;
+  const submitBtn = document.querySelector('.btn-auth');
+  
+  submitBtn.disabled = true;
+  submitBtn.textContent = '⏳ Iniciando...';
+  
+  try {
+    // Usar la función de auth.js
+    await window.loginUser(e);
+    // Si llega aquí sin error, mostrar mensaje de éxito breve
+    showLoginMessage('✅ Inicio de sesión exitoso', 'success');
+  } catch (error) {
+    console.error('Error en login:', error);
+    showLoginMessage(`❌ ${error.message || 'Error al iniciar sesión'}`, 'error');
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = '🚀 Iniciar Sesión';
+  }
+});
+   function showLoginMessage(message, type = 'error') {
+      const messageElement = document.getElementById('loginMessage');
+      messageElement.textContent = message;
+      messageElement.className = `login-message login-${type}`;
+      messageElement.style.display = 'block';
+      
+      // Auto-ocultar después de 5 segundos
+      setTimeout(() => {
+        messageElement.style.display = 'none';
+      }, 5000);
+    }
+    function showSuccess(message) {
+      const successElement = document.getElementById('successMessage');
+      successElement.textContent = message;
+      successElement.style.display = 'block';
+    }
+    
+    // Depuración automática
+    setTimeout(() => {
+      console.log('🔄 Verificando estado de auth...');
+      console.log('loginUser disponible:', typeof window.loginUser);
+      console.log('supabase disponible:', typeof window.supabase);
+    }, 1000);
+  </script>
+</body>
+</html>

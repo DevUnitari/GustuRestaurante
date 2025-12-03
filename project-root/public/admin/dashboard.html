@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Panel Admin - GUSTU</title>
+  <link rel="stylesheet" href="../style/admin.css/dashboard.css">
+  <script src="../js/supabaseClient.js"></script>
+  <script src="../js/auth.js"></script>
+</head>
+<body>
+  <div class="admin-container">
+    <!-- Header -->
+    <header class="admin-header">
+      <h1>🍽️ Panel de Administración - GUSTU</h1>
+      <div class="admin-user">
+        <span id="adminWelcome">Cargando...</span>
+        <button onclick="logout()" class="btn btn-danger">🚪 Cerrar Sesión</button>
+      </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="admin-nav">
+      <a href="./dashboard.html" class="nav-link active">📊 Dashboard</a>
+      <a href="./reservas.html" class="nav-link">📅 Gestión de Reservas</a>
+      <a href="./mesas.html" class="nav-link">🪑 Gestión de Mesas</a>
+      <a href="./menu.html" class="nav-link">🍴 Gestión de Menú</a>
+      <a href="./pedidos.html" class="nav-link">📦 Control de Pedidos</a>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="admin-main">
+      <!-- Alertas y Notificaciones -->
+      <section class="alerts-section">
+        <h2>⚠️ Alertas del Sistema</h2>
+        <div id="systemAlerts" class="alerts-container">
+          <div class="loading-message">🔄 Cargando alertas...</div>
+        </div>
+      </section>
+
+      <!-- Métricas en Tiempo Real -->
+      <section class="metrics-section">
+        <h2>📈 Métricas en Tiempo Real</h2>
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-icon">📅</div>
+            <div class="metric-info">
+              <div class="metric-value" id="reservasHoy">0</div>
+              <div class="metric-label">Reservas Hoy</div>
+              <div class="metric-trend" id="trendReservasHoy">--</div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-icon">🚀</div>
+            <div class="metric-info">
+              <div class="metric-value" id="reservasEnCurso">0</div>
+              <div class="metric-label">En Curso</div>
+              <div class="metric-trend" id="trendEnCurso">--</div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-icon">⏳</div>
+            <div class="metric-info">
+              <div class="metric-value" id="reservasPendientes">0</div>
+              <div class="metric-label">Pendientes</div>
+              <div class="metric-trend" id="trendPendientes">--</div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-icon">🪑</div>
+            <div class="metric-info">
+              <div class="metric-value" id="mesasOcupadas">0</div>
+              <div class="metric-label">Mesas Ocupadas</div>
+              <div class="metric-subtitle">/ <span id="totalMesas">0</span> total</div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-icon">💰</div>
+            <div class="metric-info">
+              <div class="metric-value" id="ingresosHoy">S/. 0</div>
+              <div class="metric-label">Ingresos Hoy</div>
+              <div class="metric-trend" id="trendIngresos">--</div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-icon">👥</div>
+            <div class="metric-info">
+              <div class="metric-value" id="clientesHoy">0</div>
+              <div class="metric-label">Clientes Hoy</div>
+              <div class="metric-trend" id="trendClientes">--</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Acciones Rápidas -->
+      <section class="quick-actions-section">
+        <h2>⚡ Acciones Rápidas</h2>
+        <div class="actions-grid">
+          <div class="action-card" onclick="abrirCheckinRapido()">
+            <div class="action-icon">✅</div>
+            <div class="action-title">Check-in Rápido</div>
+            <div class="action-description">Registrar llegada de cliente</div>
+          </div>
+          <div class="action-card" onclick="abrirCheckoutRapido()">
+            <div class="action-icon">🚪</div>
+            <div class="action-title">Check-out Rápido</div>
+            <div class="action-description">Liberar mesa</div>
+          </div>
+          <div class="action-card" onclick="abrirNuevaReserva()">
+            <div class="action-icon">📝</div>
+            <div class="action-title">Nueva Reserva</div>
+            <div class="action-description">Crear reserva manual</div>
+          </div>
+          <div class="action-card" onclick="abrirGestionMesas()">
+            <div class="action-icon">🔄</div>
+            <div class="action-title">Estado Mesas</div>
+            <div class="action-description">Ver estado en tiempo real</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="dashboard-columns">
+        <!-- Reservas Recientes -->
+        <section class="recent-section">
+          <div class="section-header">
+            <h2>🕐 Reservas Recientes</h2>
+            <div class="section-actions">
+              <button onclick="exportarReservasHoy()" class="btn btn-outline" title="Exportar a CSV">
+                📊 Exportar
+              </button>
+              <button onclick="cargarReservasRecientes()" class="btn btn-secondary">
+                <span id="btnActualizarReservasText">🔄 Actualizar</span>
+                <span id="btnActualizarReservasLoading" style="display: none;">⏳ Cargando...</span>
+              </button>
+            </div>
+          </div>
+          <div class="table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Cliente</th>
+                  <th>Fecha/Hora</th>
+                  <th>Mesa</th>
+                  <th>Personas</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="reservasTableBody">
+                <tr>
+                  <td colspan="7" style="text-align: center;">
+                    <div class="loading-spinner"></div> Cargando reservas...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Pedidos Activos -->
+        <section class="pedidos-section">
+          <div class="section-header">
+            <h2>📦 Pedidos Activos</h2>
+            <button onclick="cargarPedidosActivos()" class="btn btn-secondary">
+              <span id="btnActualizarPedidosText">🔄 Actualizar</span>
+              <span id="btnActualizarPedidosLoading" style="display: none;">⏳ Cargando...</span>
+            </button>
+          </div>
+          <div class="pedidos-container" id="pedidosActivosContainer">
+            <div class="loading-message">🔄 Cargando pedidos...</div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Mesas en Tiempo Real -->
+      <section class="mesas-realtime-section">
+        <div class="section-header">
+          <h2>🪑 Estado de Mesas - Tiempo Real</h2>
+          <button onclick="cargarEstadoMesas()" class="btn btn-secondary">
+            <span id="btnActualizarMesasText">🔄 Actualizar</span>
+            <span id="btnActualizarMesasLoading" style="display: none;">⏳ Cargando...</span>
+          </button>
+        </div>
+        <div class="mesas-grid-realtime" id="mesasRealtimeContainer">
+          <div class="loading-message">🔄 Cargando estado de mesas...</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Check-in Rápido -->
+  <div id="checkinModal" class="modal" style="display: none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>✅ Check-in Rápido</h2>
+        <span class="close-modal" onclick="cerrarModal('checkinModal')">&times;</span>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="reservaIdCheckin">ID de Reserva:</label>
+          <input type="number" id="reservaIdCheckin" placeholder="Ej: 123" class="input-field">
+        </div>
+        <div class="form-actions">
+          <button onclick="cerrarModal('checkinModal')" class="btn btn-secondary">Cancelar</button>
+          <button onclick="realizarCheckin()" class="btn btn-success" id="btnCheckin">
+            ✅ Realizar Check-in
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Check-out Rápido -->
+  <div id="checkoutModal" class="modal" style="display: none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>🚪 Check-out Rápido</h2>
+        <span class="close-modal" onclick="cerrarModal('checkoutModal')">&times;</span>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="reservaIdCheckout">ID de Reserva:</label>
+          <input type="number" id="reservaIdCheckout" placeholder="Ej: 123" class="input-field">
+        </div>
+        <div class="form-actions">
+          <button onclick="cerrarModal('checkoutModal')" class="btn btn-secondary">Cancelar</button>
+          <button onclick="realizarCheckout()" class="btn btn-warning" id="btnCheckout">
+            🚪 Realizar Check-out
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mensajes de Estado -->
+  <div id="statusMessage" style="display: none;"></div>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+  <script>
+    // Variables globales
+    let refreshInterval;
+    let metricasAnteriores = {};
+
+    // Inicializar dashboard admin
+    async function initDashboard() {
+      console.log('🎯 Inicializando dashboard admin...');
+      
+      try {
+        // Verificar autenticación y permisos
+        const session = await checkAuth(true);
+        if (!session) return;
+
+        const isAdmin = await esUsuarioAdmin();
+        if (!isAdmin) {
+          showStatusMessage('❌ Acceso denegado: Se requiere rol de administrador', 'error');
+          setTimeout(() => window.location.href = "../index.html", 2000);
+          return;
+        }
+
+        // Mostrar bienvenida
+        await mostrarBienvenidaAdmin();
+
+        // Cargar datos iniciales
+        await cargarDatosIniciales();
+        // EN la función initDashboard, AGREGAR esta línea después de cargarDatosIniciales():
+await limpiarEstadosMesas();
+        // Configurar actualización automática
+        configurarActualizacionAutomatica();
+        
+        console.log('✅ Dashboard inicializado correctamente');
+        
+      } catch (error) {
+        console.error('💥 Error en initDashboard:', error);
+        showStatusMessage('❌ Error al cargar el dashboard', 'error');
+      }
+    }
+// Función para actualizar contadores en tiempo real
+async function actualizarContadoresReservas() {
+  try {
+    // Obtener reservas en curso
+    const { data: reservasEnCurso, error } = await window.supabase
+      .from('reservas')
+      .select('id, fecha_inicio, duracion_min, status')
+      .eq('status', 'en_curso');
+    
+    if (error) throw error;
+    
+    // Actualizar contadores para cada reserva
+    reservasEnCurso.forEach(reserva => {
+      const fechaInicio = new Date(reserva.fecha_inicio);
+      const ahora = new Date();
+      const tiempoTranscurrido = Math.floor((ahora - fechaInicio) / 60000); // minutos
+      const tiempoRestante = Math.max(0, reserva.duracion_min - tiempoTranscurrido);
+      
+      // Formatear tiempo
+      const horas = Math.floor(tiempoRestante / 60);
+      const minutos = tiempoRestante % 60;
+      const tiempoFormateado = `${horas}h ${minutos}m`;
+      
+      // Actualizar UI si existe un elemento para esta reserva
+      const elementoContador = document.getElementById(`contador-${reserva.id}`);
+      if (elementoContador) {
+        elementoContador.textContent = tiempoFormateado;
+        
+        // Cambiar color si queda poco tiempo
+        if (tiempoRestante < 30) {
+          elementoContador.className = 'contador-alerta';
+        } else if (tiempoRestante < 60) {
+          elementoContador.className = 'contador-advertencia';
+        } else {
+          elementoContador.className = 'contador-normal';
+        }
+      }
+    });
+    
+  } catch (error) {
+    console.error('Error actualizando contadores:', error);
+  }
+}
+// FUNCIÓN PARA ACTUALIZAR CONTADORES EN TIEMPO REAL
+async function actualizarContadoresReservas() {
+  try {
+    const { data: reservasEnCurso, error } = await window.supabase
+      .from('reservas')
+      .select('id, fecha_inicio, duracion_min, status')
+      .eq('status', 'en_curso');
+    
+    if (error) throw error;
+    
+    reservasEnCurso.forEach(reserva => {
+      const fechaInicio = new Date(reserva.fecha_inicio);
+      const ahora = new Date();
+      const tiempoTranscurrido = Math.floor((ahora - fechaInicio) / 60000);
+      const tiempoRestante = Math.max(0, reserva.duracion_min - tiempoTranscurrido);
+      
+      const horas = Math.floor(tiempoRestante / 60);
+      const minutos = tiempoRestante % 60;
+      const tiempoFormateado = `${horas}h ${minutos}m`;
+      
+      // Actualizar UI si existe un elemento para esta reserva
+      const elementoContador = document.getElementById(`contador-${reserva.id}`);
+      if (elementoContador) {
+        elementoContador.textContent = tiempoFormateado;
+        
+        // Cambiar color si queda poco tiempo
+        if (tiempoRestante < 30) {
+          elementoContador.className = 'contador-alerta';
+        } else if (tiempoRestante < 60) {
+          elementoContador.className = 'contador-advertencia';
+        } else {
+          elementoContador.className = 'contador-normal';
+        }
+      }
+    });
+    
+  } catch (error) {
+    console.error('Error actualizando contadores:', error);
+  }
+}
+
+// EJECUTAR CADA 30 SEGUNDOS - AGREGAR EN initDashboard()
+setInterval(actualizarContadoresReservas, 30000);
+// Ejecutar cada 30 segundos
+setInterval(actualizarContadoresReservas, 30000);
+    // Mostrar bienvenida personalizada
+    async function mostrarBienvenidaAdmin() {
+      const { data: { user } } = await window.supabase.auth.getUser();
+      if (user) {
+        let displayName = user.email;
+        try {
+          const { data: profile } = await window.supabase
+            .from('profiles')
+            .select('full_name')
+            .eq('user_id', user.id)
+            .single();
+          if (profile?.full_name) displayName = profile.full_name;
+        } catch (error) {
+          console.warn('No se pudo obtener el perfil:', error);
+        }
+        document.getElementById('adminWelcome').textContent = `Bienvenido, ${displayName}`;
+      }
+    }
+
+    // Cargar datos iniciales
+    async function cargarDatosIniciales() {
+      await Promise.all([
+        cargarMetricas(),
+        cargarReservasRecientes(),
+        cargarPedidosActivos(),
+        cargarEstadoMesas(),
+        cargarAlertasSistema()
+      ]);
+    }
+
+    // Configurar actualización automática
+    function configurarActualizacionAutomatica() {
+      // Actualizar cada 30 segundos
+      refreshInterval = setInterval(async () => {
+        await cargarMetricas();
+        await cargarPedidosActivos();
+        await cargarEstadoMesas();
+      }, 30000);
+    }
+
+    // Cargar métricas en tiempo real
+    async function cargarMetricas() {
+      try {
+        const hoy = new Date().toISOString().split('T')[0];
+        const ayer = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+        
+        console.log('📊 Cargando métricas...');
+        
+        const [
+          reservasHoy,
+          reservasAyer,
+          reservasEnCurso,
+          reservasPendientes,
+          todasLasMesas,
+          pedidosHoy,
+          reservasCompletadasHoy
+        ] = await Promise.all([
+          // Reservas de hoy
+          window.supabase.from('reservas').select('id, status').gte('fecha_inicio', `${hoy}T00:00:00`).lte('fecha_inicio', `${hoy}T23:59:59`),
+          // Reservas de ayer (para comparación)
+          window.supabase.from('reservas').select('id').gte('fecha_inicio', `${ayer}T00:00:00`).lte('fecha_inicio', `${ayer}T23:59:59`),
+          // Reservas en curso
+          window.supabase.from('reservas').select('id').eq('status', 'en_curso'),
+          // Reservas pendientes
+          window.supabase.from('reservas').select('id').eq('status', 'pending'),
+          // Todas las mesas
+          window.supabase.from('mesas').select('id, estado'),
+          // Pedidos de hoy
+          window.supabase.from('pedidos').select('total').gte('fecha_pedido', `${hoy}T00:00:00`).lte('fecha_pedido', `${hoy}T23:59:59`),
+          // Reservas completadas hoy (para contar clientes)
+          window.supabase.from('reservas').select('cantidad_personas').eq('status', 'completada').gte('fecha_inicio', `${hoy}T00:00:00`).lte('fecha_inicio', `${hoy}T23:59:59`)
+        ]);
+
+        // Calcular métricas
+        const totalReservasHoy = reservasHoy.data?.length || 0;
+        const totalReservasAyer = reservasAyer.data?.length || 0;
+        const reservasEnCursoCount = reservasEnCurso.data?.length || 0;
+        const reservasPendientesCount = reservasPendientes.data?.length || 0;
+        const totalMesas = todasLasMesas.data?.length || 0;
+        const mesasOcupadas = todasLasMesas.data?.filter(m => m.estado === 'ocupada').length || 0;
+        
+        // Calcular ingresos
+        const ingresosHoy = pedidosHoy.data?.reduce((sum, pedido) => sum + parseFloat(pedido.total || 0), 0) || 0;
+        
+        // Calcular clientes hoy
+        const clientesHoy = reservasCompletadasHoy.data?.reduce((sum, reserva) => sum + (reserva.cantidad_personas || 0), 0) || 0;
+
+        // Calcular tendencias
+        const tendenciaReservas = calcularTendencia(totalReservasHoy, totalReservasAyer);
+        const tendenciaIngresos = calcularTendencia(ingresosHoy, metricasAnteriores.ingresosHoy || 0);
+
+        // Actualizar UI
+        document.getElementById('reservasHoy').textContent = totalReservasHoy;
+        document.getElementById('reservasEnCurso').textContent = reservasEnCursoCount;
+        document.getElementById('reservasPendientes').textContent = reservasPendientesCount;
+        document.getElementById('mesasOcupadas').textContent = mesasOcupadas;
+        document.getElementById('totalMesas').textContent = totalMesas;
+        document.getElementById('ingresosHoy').textContent = `Bs. ${ingresosHoy.toFixed(2)}`;
+        document.getElementById('clientesHoy').textContent = clientesHoy;
+
+        // Actualizar tendencias
+        document.getElementById('trendReservasHoy').innerHTML = tendenciaReservas;
+        document.getElementById('trendIngresos').innerHTML = tendenciaIngresos;
+        document.getElementById('trendEnCurso').textContent = reservasEnCursoCount > 0 ? '🔼 Activas' : '--';
+        document.getElementById('trendPendientes').textContent = reservasPendientesCount > 0 ? '⏳ Pendientes' : '--';
+        document.getElementById('trendClientes').textContent = clientesHoy > 0 ? '👥 Presentes' : '--';
+
+        // Guardar métricas para próxima comparación
+        metricasAnteriores = {
+          reservasHoy: totalReservasHoy,
+          ingresosHoy: ingresosHoy,
+          clientesHoy: clientesHoy
+        };
+
+      } catch (error) {
+        console.error('❌ Error cargando métricas:', error);
+      }
+    }
+
+    // Calcular tendencia
+    function calcularTendencia(valorActual, valorAnterior) {
+      if (!valorAnterior || valorAnterior === 0) return '--';
+      
+      const diferencia = valorActual - valorAnterior;
+      const porcentaje = ((diferencia / valorAnterior) * 100).toFixed(1);
+      
+      if (diferencia > 0) {
+        return `🔼 +${porcentaje}%`;
+      } else if (diferencia < 0) {
+        return `🔽 ${porcentaje}%`;
+      } else {
+        return '➡️ 0%';
+      }
+    }
+
+    // Cargar reservas recientes
+ async function cargarReservasRecientes() {
+  try {
+    const tbody = document.getElementById('reservasTableBody');
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align: center;"><div class="loading-spinner"></div> Cargando reservas...</td></tr>';
+    
+    toggleButtonLoading('btnActualizarReservas', true);
+    
+    // CONSULTA CORREGIDA - Sin join directo a profiles
+    const { data: reservas, error } = await window.supabase
+      .from('reservas')
+      .select(`
+        id,
+        user_id,
+        fecha_inicio,
+        cantidad_personas,
+        status,
+        duracion_min,
+        fecha_fin,
+        mesa_id,
+        mesas (numero, capacidad, ubicacion)
+      `)
+      .order('fecha_inicio', { ascending: false })
+      .limit(10);
+    
+    if (error) throw error;
+    
+    tbody.innerHTML = '';
+    
+    if (!reservas || reservas.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #7f8c8d;">No hay reservas recientes</td></tr>';
+      toggleButtonLoading('btnActualizarReservas', false);
+      return;
+    }
+    
+    // CARGAR NOMBRES POR SEPARADO usando user_id
+    const userIds = [...new Set(reservas.map(r => r.user_id))];
+    const userNames = await cargarNombresUsuarios(userIds);
+    
+    // Renderizar reservas
+    reservas.forEach(reserva => {
+      const fecha = new Date(reserva.fecha_inicio);
+      const nombreUsuario = userNames[reserva.user_id] || 'Cliente';
+      const statusClass = `status-${reserva.status}`;
+      
+      const fila = document.createElement('tr');
+      fila.innerHTML = `
+        <td><strong>#${reserva.id}</strong></td>
+        <td>${nombreUsuario}</td>
+        <td>${fecha.toLocaleString('es-ES')}</td>
+        <td>${reserva.mesas?.numero || 'N/A'} (${reserva.mesas?.capacidad || '?'})</td>
+        <td>${reserva.cantidad_personas}</td>
+        <td><span class="status-badge ${statusClass}">${reserva.status}</span></td>
+        <td>
+          <div class="action-buttons">
+            ${reserva.status === 'pending' ? `
+              <button onclick="confirmarReserva(${reserva.id})" class="btn btn-success btn-sm" title="Confirmar">✅</button>
+            ` : ''}
+            ${reserva.status === 'confirmed' ? `
+              <button onclick="checkinReserva(${reserva.id})" class="btn btn-warning btn-sm" title="Check-in">🚀</button>
+            ` : ''}
+            ${reserva.status === 'en_curso' ? `
+              <button onclick="checkoutReserva(${reserva.id})" class="btn btn-info btn-sm" title="Check-out">🏁</button>
+            ` : ''}
+            <button onclick="verDetallesReserva(${reserva.id})" class="btn btn-outline btn-sm" title="Detalles">👁️</button>
+          </div>
+        </td>
+      `;
+      tbody.appendChild(fila);
+    });
+    
+    console.log(`✅ ${reservas.length} reservas cargadas`);
+    toggleButtonLoading('btnActualizarReservas', false);
+    
+  } catch (error) {
+    console.error('❌ Error cargando reservas:', error);
+    const tbody = document.getElementById('reservasTableBody');
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #e74c3c;">❌ Error cargando reservas</td></tr>';
+    toggleButtonLoading('btnActualizarReservas', false);
+    showStatusMessage('❌ Error al cargar las reservas', 'error');
+  }
+}
+
+// FUNCIÓN AUXILIAR PARA CARGAR NOMBRES
+async function cargarNombresUsuarios(userIds) {
+  if (userIds.length === 0) return {};
+  
+  try {
+    const { data: usuarios, error } = await window.supabase
+      .from('profiles')
+      .select('user_id, full_name')
+      .in('user_id', userIds);
+
+    if (error) throw error;
+
+    const userNames = {};
+    usuarios?.forEach(usuario => {
+      userNames[usuario.user_id] = usuario.full_name || 'Usuario';
+    });
+
+    return userNames;
+  } catch (error) {
+    console.warn('❌ Error cargando nombres de usuarios:', error);
+    return {};
+  }
+}
+
+    // Cargar pedidos activos
+    // EN cargarPedidosActivos - REEMPLAZAR con:
+// FUNCIÓN CORREGIDA para cargar pedidos activos
+// FUNCIÓN CORREGIDA - Solo muestra pedidos de reservas en curso
+async function cargarPedidosActivos() {
+  try {
+    const container = document.getElementById('pedidosActivosContainer');
+    container.innerHTML = '<div class="loading-message">🔄 Cargando pedidos activos...</div>';
+    
+    toggleButtonLoading('btnActualizarPedidos', true);
+
+    console.log('🔍 Buscando pedidos activos...');
+
+    // CONSULTA MEJORADA - Solo pedidos de reservas en curso
+    const { data: pedidos, error } = await window.supabase
+      .from('pedidos')
+      .select(`
+        id_pedido,
+        estado,
+        total,
+        fecha_pedido,
+        id_reserva,
+        reservas!inner(
+          id,
+          user_id,
+          status,
+          mesas(numero)
+        ),
+        detalle_pedido(
+          cantidad,
+          platos(nombre, precio)
+        )
+      `)
+      .in('estado', ['pendiente', 'preparando'])
+      .eq('reservas.status', 'en_curso')  // FILTRO CLAVE: solo reservas en curso
+      .order('fecha_pedido', { ascending: true });
+
+    if (error) {
+      console.error('❌ Error en consulta de pedidos:', error);
+      throw error;
+    }
+
+    container.innerHTML = '';
+
+    console.log('📦 Pedidos encontrados:', pedidos);
+
+    if (!pedidos || pedidos.length === 0) {
+      container.innerHTML = `
+        <div class="no-data-message">
+          <p>🍽️ No hay pedidos activos en este momento</p>
+          <p class="small-text">Los pedidos aparecen cuando las reservas están en curso</p>
+        </div>
+      `;
+      toggleButtonLoading('btnActualizarPedidos', false);
+      return;
+    }
+
+    // Cargar nombres de usuarios
+    const userIds = [...new Set(pedidos.map(p => p.reservas?.user_id).filter(Boolean))];
+    const userNames = await cargarNombresUsuarios(userIds);
+
+    // Renderizar pedidos
+    pedidos.forEach(pedido => {
+      const pedidoElement = document.createElement('div');
+      pedidoElement.className = `pedido-card estado-${pedido.estado}`;
+      
+      const platos = pedido.detalle_pedido?.map(d => 
+        `${d.platos?.nombre} x${d.cantidad}`
+      ).join(', ') || 'Sin platos detallados';
+
+      const nombreUsuario = userNames[pedido.reservas?.user_id] || 'Cliente';
+      const mesaNumero = pedido.reservas?.mesas?.numero || 'N/A';
+
+      pedidoElement.innerHTML = `
+        <div class="pedido-header">
+          <h4>Pedido #${pedido.id_pedido}</h4>
+          <span class="pedido-estado">${pedido.estado}</span>
+        </div>
+        <div class="pedido-info">
+          <div class="pedido-cliente">👤 ${nombreUsuario}</div>
+          <div class="pedido-mesa">🪑 Mesa ${mesaNumero}</div>
+          <div class="pedido-platos">🍽️ ${platos}</div>
+          <div class="pedido-total">💰 S/. ${pedido.total || 0}</div>
+          <div class="pedido-reserva">📋 Reserva #${pedido.id_reserva}</div>
+        </div>
+        <div class="pedido-actions">
+          ${pedido.estado === 'pendiente' ? `
+            <button onclick="cambiarEstadoPedido(${pedido.id_pedido}, 'preparando')" class="btn btn-warning btn-sm">👨‍🍳 Preparar</button>
+          ` : ''}
+          ${pedido.estado === 'preparando' ? `
+            <button onclick="cambiarEstadoPedido(${pedido.id_pedido}, 'listo')" class="btn btn-success btn-sm">✅ Listo</button>
+          ` : ''}
+          <button onclick="verDetallesPedido(${pedido.id_pedido})" class="btn btn-outline btn-sm">👁️ Ver</button>
+        </div>
+      `;
+      container.appendChild(pedidoElement);
+    });
+
+    console.log(`✅ ${pedidos.length} pedidos activos cargados`);
+    toggleButtonLoading('btnActualizarPedidos', false);
+
+  } catch (error) {
+    console.error('❌ Error cargando pedidos activos:', error);
+    document.getElementById('pedidosActivosContainer').innerHTML = 
+      '<div class="error-message">❌ Error cargando pedidos: ' + error.message + '</div>';
+    toggleButtonLoading('btnActualizarPedidos', false);
+  }
+}
+async function cambiarEstadoPedido(idPedido, nuevoEstado) {
+  try {
+    console.log(`🔄 Cambiando estado del pedido ${idPedido} a ${nuevoEstado}`);
+    
+    const { error } = await window.supabase
+      .from('pedidos')
+      .update({ estado: nuevoEstado })
+      .eq('id_pedido', idPedido);
+
+    if (error) throw error;
+
+    showStatusMessage(`✅ Pedido #${idPedido} actualizado a: ${nuevoEstado}`, 'success');
+    
+    // Recargar después de un breve delay
+    setTimeout(() => {
+      cargarPedidosActivos();
+      cargarMetricas();
+    }, 1000);
+
+  } catch (error) {
+    console.error('❌ Error cambiando estado del pedido:', error);
+    showStatusMessage(`❌ Error: ${error.message}`, 'error');
+  }
+}
+// Función temporal para debuggear pedidos
+async function debugPedidos() {
+  try {
+    console.log('🐛 DEBUG: Verificando todos los pedidos...');
+    
+    const { data: todosPedidos, error } = await window.supabase
+      .from('pedidos')
+      .select(`
+        id_pedido,
+        estado,
+        total,
+        fecha_pedido,
+        id_reserva,
+        reservas(
+          id,
+          status,
+          fecha_inicio,
+          user_id
+        )
+      `)
+      .order('fecha_pedido', { ascending: false })
+      .limit(10);
+
+    if (error) throw error;
+
+    console.log('📋 Últimos 10 pedidos:', todosPedidos);
+    
+    // Verificar específicamente el pedido de la reserva 31
+    const { data: pedidoReserva31, error: error31 } = await window.supabase
+      .from('pedidos')
+      .select('*')
+      .eq('id_reserva', 31);
+
+    console.log('🔍 Pedido de reserva 31:', pedidoReserva31);
+    
+    return { todosPedidos, pedidoReserva31 };
+    
+  } catch (error) {
+    console.error('❌ Error en debug:', error);
+  }
+}
+
+// Ejecutar debug
+// debugPedidos();
+    // Cargar estado de mesas en tiempo real
+   async function cargarEstadoMesas() {
+  try {
+    const container = document.getElementById('mesasRealtimeContainer');
+    container.innerHTML = '<div class="loading-message">🔄 Cargando estado de mesas...</div>';
+    
+    toggleButtonLoading('btnActualizarMesas', true);
+
+    // CONSULTA CORREGIDA - Sin join a profiles
+    const { data: mesas, error } = await window.supabase
+      .from('mesas')
+      .select(`
+        id,
+        numero,
+        capacidad,
+        ubicacion,
+        estado,
+        reservas (
+          id,
+          status,
+          cantidad_personas,
+          user_id
+        )
+      `)
+      .order('numero', { ascending: true });
+
+    if (error) throw error;
+
+    container.innerHTML = '';
+
+    if (!mesas || mesas.length === 0) {
+      container.innerHTML = '<div class="no-data-message">No hay mesas registradas</div>';
+      toggleButtonLoading('btnActualizarMesas', false);
+      return;
+    }
+
+    // Cargar nombres de usuarios para las reservas
+    const reservasActivas = mesas.flatMap(mesa => mesa.reservas || []);
+    const userIds = [...new Set(reservasActivas.map(r => r.user_id))];
+    const userNames = await cargarNombresUsuarios(userIds);
+
+    // Renderizar mesas
+    mesas.forEach(mesa => {
+      const reservaActiva = mesa.reservas?.find(r => 
+        ['confirmed', 'en_curso'].includes(r.status)
+      );
+      
+      const mesaElement = document.createElement('div');
+      mesaElement.className = `mesa-realtime estado-${mesa.estado}`;
+      
+      let infoCliente = '💺 Disponible';
+      if (reservaActiva) {
+        const nombreCliente = userNames[reservaActiva.user_id] || 'Cliente';
+        infoCliente = `👤 ${nombreCliente}`;
+      }
+
+      mesaElement.innerHTML = `
+        <div class="mesa-header">
+          <h4>Mesa ${mesa.numero}</h4>
+          <span class="mesa-estado">${mesa.estado}</span>
+        </div>
+        <div class="mesa-info">
+          <div class="mesa-capacidad">👥 ${mesa.capacidad} personas</div>
+          <div class="mesa-ubicacion">📍 ${mesa.ubicacion}</div>
+          <div class="mesa-cliente">${infoCliente}</div>
+          ${reservaActiva ? `
+            <div class="mesa-reserva">
+              <div class="reserva-id">#${reservaActiva.id}</div>
+              <div class="reserva-personas">${reservaActiva.cantidad_personas} personas</div>
+            </div>
+          ` : ''}
+        </div>
+        <div class="mesa-actions">
+          ${mesa.estado === 'ocupada' && reservaActiva ? `
+            <button onclick="checkoutReserva(${reservaActiva.id})" class="btn btn-warning btn-sm">🚪 Check-out</button>
+          ` : ''}
+          ${mesa.estado === 'libre' ? `
+            <button onclick="asignarReservaMesa(${mesa.id})" class="btn btn-success btn-sm">📝 Asignar</button>
+          ` : ''}
+        </div>
+      `;
+      container.appendChild(mesaElement);
+    });
+
+    toggleButtonLoading('btnActualizarMesas', false);
+
+  } catch (error) {
+    console.error('❌ Error cargando estado de mesas:', error);
+    document.getElementById('mesasRealtimeContainer').innerHTML = 
+      '<div class="error-message">❌ Error cargando estado de mesas</div>';
+    toggleButtonLoading('btnActualizarMesas', false);
+  }
+}
+
+    // Cargar alertas del sistema
+    async function cargarAlertasSistema() {
+      try {
+        const container = document.getElementById('systemAlerts');
+        
+        const hoy = new Date().toISOString().split('T')[0];
+        
+        // Reservas pendientes que expiran pronto (en menos de 30 minutos)
+        const { data: reservasExpiracion, error: errorExpiracion } = await window.supabase
+          .from('reservas')
+          .select('id, expires_at')
+          .eq('status', 'pending')
+          .lt('expires_at', new Date(Date.now() + 30 * 60000).toISOString())
+          .gt('expires_at', new Date().toISOString());
+
+        // Mesas con problemas
+        const { data: mesasProblema, error: errorMesas } = await window.supabase
+          .from('mesas')
+          .select('id, numero, estado')
+          .eq('estado', 'mantenimiento');
+
+        const alertas = [];
+
+        // Alertas de expiración
+        if (reservasExpiracion && reservasExpiracion.length > 0) {
+          alertas.push({
+            tipo: 'warning',
+            mensaje: `⏰ ${reservasExpiracion.length} reserva(s) pendiente(s) expiran pronto`,
+            accion: 'Revisar reservas pendientes'
+          });
+        }
+
+        // Alertas de mesas en mantenimiento
+        if (mesasProblema && mesasProblema.length > 0) {
+          alertas.push({
+            tipo: 'info',
+            mensaje: `🔧 ${mesasProblema.length} mesa(s) en mantenimiento`,
+            accion: 'Ver estado de mesas'
+          });
+        }
+
+        // Si no hay alertas
+        if (alertas.length === 0) {
+          container.innerHTML = '<div class="alert alert-success">✅ Todo funciona correctamente</div>';
+          return;
+        }
+
+        // Mostrar alertas
+        container.innerHTML = alertas.map(alerta => `
+          <div class="alert alert-${alerta.tipo}">
+            <div class="alert-message">${alerta.mensaje}</div>
+            <div class="alert-action">${alerta.accion}</div>
+          </div>
+        `).join('');
+
+      } catch (error) {
+        console.error('❌ Error cargando alertas:', error);
+        document.getElementById('systemAlerts').innerHTML = 
+          '<div class="alert alert-error">❌ Error cargando alertas del sistema</div>';
+      }
+    }
+
+    // Funciones de acciones rápidas
+    function abrirCheckinRapido() {
+      document.getElementById('checkinModal').style.display = 'block';
+    }
+
+    function abrirCheckoutRapido() {
+      document.getElementById('checkoutModal').style.display = 'block';
+    }
+
+function abrirNuevaReserva() {
+  window.open('../reserva.html', '_blank'); // Abrir en nueva pestaña
+}
+    function abrirGestionMesas() {
+      window.location.href = './mesas.html';
+    }
+
+    // Realizar check-in
+    async function realizarCheckin() {
+      const reservaId = document.getElementById('reservaIdCheckin').value;
+      if (!reservaId) {
+        showStatusMessage('❌ Ingresa un ID de reserva', 'error');
+        return;
+      }
+
+      toggleButtonLoading('btnCheckin', true);
+      await checkinReserva(parseInt(reservaId));
+      document.getElementById('reservaIdCheckin').value = '';
+      toggleButtonLoading('btnCheckin', false);
+      cerrarModal('checkinModal');
+    }
+
+    // Realizar check-out
+    async function realizarCheckout() {
+      const reservaId = document.getElementById('reservaIdCheckout').value;
+      if (!reservaId) {
+        showStatusMessage('❌ Ingresa un ID de reserva', 'error');
+        return;
+      }
+
+      toggleButtonLoading('btnCheckout', true);
+      await checkoutReserva(parseInt(reservaId));
+      document.getElementById('reservaIdCheckout').value = '';
+      toggleButtonLoading('btnCheckout', false);
+      cerrarModal('checkoutModal');
+    }
+
+    // Funciones de gestión de reservas
+    // Función mejorada para check-in
+// === REEMPLAZAR ESTAS FUNCIONES EXISTENTES ===
+
+// 1. REEMPLAZAR función checkinReserva
+async function checkinReserva(idReserva) {
+  try {
+    // 1. Obtener información de la reserva
+    const { data: reserva, error: errorReserva } = await window.supabase
+      .from('reservas')
+      .select('*')
+      .eq('id', idReserva)
+      .single();
+
+    if (errorReserva) throw errorReserva;
+
+    // 2. Actualizar reserva a "en_curso"
+    const { error: errorUpdate } = await window.supabase
+      .from('reservas')
+      .update({ 
+        status: 'en_curso',
+        fecha_inicio: new Date().toISOString()
+      })
+      .eq('id', idReserva);
+
+    if (errorUpdate) throw errorUpdate;
+
+    // 3. Actualizar estado de la mesa a "ocupada"
+    await actualizarEstadoMesa(reserva.mesa_id, 'ocupada');
+
+    showStatusMessage(`✅ Check-in realizado para reserva #${idReserva}`, 'success');
+    
+    // 4. Recargar todos los datos
+    await cargarMetricas();
+    await cargarReservasRecientes();
+    await cargarEstadoMesas();
+    await actualizarContadoresReservas();
+
+  } catch (error) {
+    console.error('❌ Error en check-in:', error);
+    showStatusMessage(`❌ Error: ${error.message}`, 'error');
+  }
+}
+// === AGREGAR ESTAS NUEVAS FUNCIONES ===
+
+// 1. AGREGAR función actualizarEstadoMesa
+async function actualizarEstadoMesa(mesaId, nuevoEstado) {
+  try {
+    const { error } = await window.supabase
+      .from('mesas')
+      .update({ estado: nuevoEstado })
+      .eq('id', mesaId);
+    
+    if (error) throw error;
+    return true;
+  } catch (error) {
+    console.error('❌ Error actualizando estado de mesa:', error);
+    return false;
+  }
+}
+
+// 2. AGREGAR función limpiarEstadosMesas
+async function limpiarEstadosMesas() {
+  try {
+    // Obtener todas las mesas
+    const { data: mesas, error: errorMesas } = await window.supabase
+      .from('mesas')
+      .select('id, estado');
+    
+    if (errorMesas) throw errorMesas;
+
+    // Obtener reservas en curso
+    const { data: reservasEnCurso, error: errorReservas } = await window.supabase
+      .from('reservas')
+      .select('mesa_id')
+      .eq('status', 'en_curso');
+    
+    if (errorReservas) throw errorReservas;
+
+    const mesasConReservas = new Set(reservasEnCurso.map(r => r.mesa_id));
+
+    // Actualizar estados
+    for (const mesa of mesas) {
+      let nuevoEstado = 'libre';
+      
+      if (mesasConReservas.has(mesa.id)) {
+        nuevoEstado = 'ocupada';
+      }
+      
+      if (mesa.estado !== nuevoEstado) {
+        await window.supabase
+          .from('mesas')
+          .update({ estado: nuevoEstado })
+          .eq('id', mesa.id);
+        
+        console.log(`🔄 Mesa ${mesa.id} actualizada de ${mesa.estado} a ${nuevoEstado}`);
+      }
+    }
+    
+    console.log('✅ Estados de mesas sincronizados correctamente');
+    
+  } catch (error) {
+    console.error('❌ Error limpiando estados de mesas:', error);
+  }
+}
+// 2. REEMPLAZAR función checkoutReserva
+async function checkoutReserva(idReserva) {
+  try {
+    // 1. Obtener información de la reserva
+    const { data: reserva, error: errorReserva } = await window.supabase
+      .from('reservas')
+      .select('*')
+      .eq('id', idReserva)
+      .single();
+
+    if (errorReserva) throw errorReserva;
+
+    // 2. Actualizar reserva a "completada"
+    const { error: errorUpdate } = await window.supabase
+      .from('reservas')
+      .update({ status: 'completada' })
+      .eq('id', idReserva);
+
+    if (errorUpdate) throw errorUpdate;
+
+    // 3. Actualizar estado de la mesa a "libre"
+    await actualizarEstadoMesa(reserva.mesa_id, 'libre');
+
+    showStatusMessage(`✅ Check-out realizado para reserva #${idReserva}`, 'success');
+    
+    // 4. Recargar todos los datos
+    await cargarMetricas();
+    await cargarReservasRecientes();
+    await cargarEstadoMesas();
+
+  } catch (error) {
+    console.error('❌ Error en check-out:', error);
+    showStatusMessage(`❌ Error: ${error.message}`, 'error');
+  }
+}
+    async function checkoutReserva(idReserva) {
+      try {
+        const { error } = await window.supabase
+          .from('reservas')
+          .update({ status: 'completada' })
+          .eq('id', idReserva);
+
+        if (error) throw error;
+
+        // Liberar mesa
+        const { data: reserva } = await window.supabase
+          .from('reservas')
+          .select('mesa_id')
+          .eq('id', idReserva)
+          .single();
+
+        if (reserva) {
+          await window.supabase
+            .from('mesas')
+            .update({ estado: 'libre' })
+            .eq('id', reserva.mesa_id);
+        }
+
+        showStatusMessage(`✅ Check-out realizado para reserva #${idReserva}`, 'success');
+        
+        // Recargar datos
+        await cargarMetricas();
+        await cargarReservasRecientes();
+        await cargarEstadoMesas();
+
+      } catch (error) {
+        console.error('❌ Error en check-out:', error);
+        showStatusMessage(`❌ Error: ${error.message}`, 'error');
+      }
+    }
+
+    async function confirmarReserva(idReserva) {
+      try {
+        const { error } = await window.supabase
+          .from('reservas')
+          .update({ status: 'confirmed', expires_at: null })
+          .eq('id', idReserva);
+
+        if (error) throw error;
+
+        showStatusMessage(`✅ Reserva #${idReserva} confirmada`, 'success');
+        await cargarReservasRecientes();
+
+      } catch (error) {
+        console.error('❌ Error confirmando reserva:', error);
+        showStatusMessage(`❌ Error: ${error.message}`, 'error');
+      }
+    }
+
+    // Funciones de gestión de pedidos
+    async function cambiarEstadoPedido(idPedido, nuevoEstado) {
+      try {
+        const { error } = await window.supabase
+          .from('pedidos')
+          .update({ estado: nuevoEstado })
+          .eq('id_pedido', idPedido);
+
+        if (error) throw error;
+
+        showStatusMessage(`✅ Pedido #${idPedido} actualizado a: ${nuevoEstado}`, 'success');
+        await cargarPedidosActivos();
+
+      } catch (error) {
+        console.error('❌ Error cambiando estado del pedido:', error);
+        showStatusMessage('❌ Error al cambiar estado del pedido', 'error');
+      }
+    }
+
+    // Funciones de utilidad
+    function cerrarModal(modalId) {
+      document.getElementById(modalId).style.display = 'none';
+    }
+
+    function toggleButtonLoading(buttonId, isLoading) {
+      const button = document.getElementById(buttonId);
+      if (!button) return;
+      
+      const textSpan = document.getElementById(buttonId + 'Text');
+      const loadingSpan = document.getElementById(buttonId + 'Loading');
+      
+      if (isLoading) {
+        button.disabled = true;
+        if (textSpan) textSpan.style.display = 'none';
+        if (loadingSpan) loadingSpan.style.display = 'inline';
+      } else {
+        button.disabled = false;
+        if (textSpan) textSpan.style.display = 'inline';
+        if (loadingSpan) loadingSpan.style.display = 'none';
+      }
+    }
+
+    function showStatusMessage(message, type = 'info', autoHide = 5000) {
+      const statusElement = document.getElementById('statusMessage');
+      statusElement.textContent = message;
+      statusElement.className = `status-message status-${type}`;
+      statusElement.style.display = 'block';
+      
+      if (autoHide) {
+        setTimeout(() => {
+          statusElement.style.display = 'none';
+        }, autoHide);
+      }
+    }
+
+    function cleanup() {
+      if (refreshInterval) {
+        clearInterval(refreshInterval);
+      }
+    }
+
+    // Placeholder functions para futura implementación
+   async function exportarReservas() {
+  try {
+    const { data: reservas, error } = await window.supabase
+      .from('reservas')
+      .select(`
+        *,
+        mesas (numero),
+        profiles (full_name, email)
+      `)
+      .order('fecha_inicio', { ascending: false });
+    
+    if (error) throw error;
+    
+    // Preparar datos
+    const datos = reservas.map(reserva => ({
+      'ID': reserva.id,
+      'Cliente': reserva.profiles?.full_name || reserva.profiles?.email || 'N/A',
+      'Fecha': new Date(reserva.fecha_inicio).toLocaleDateString('es-ES'),
+      'Hora': new Date(reserva.fecha_inicio).toLocaleTimeString('es-ES'),
+      'Mesa': reserva.mesas?.numero || 'N/A',
+      'Personas': reserva.cantidad_personas,
+      'Duración': reserva.duracion_min,
+      'Estado': reserva.status,
+      'Total': `Bs. ${reserva.total || 0}`
+    }));
+    
+    // Crear workbook
+    const wb = XLSX.utils.book_new();
+    
+    // Hoja de datos
+    const ws = XLSX.utils.json_to_sheet(datos);
+    
+    // Estilos básicos (ancho columnas)
+    const wscols = [
+      {wch: 5},  // ID
+      {wch: 20}, // Cliente
+      {wch: 12}, // Fecha
+      {wch: 8},  // Hora
+      {wch: 6},  // Mesa
+      {wch: 8},  // Personas
+      {wch: 8},  // Duración
+      {wch: 12}, // Estado
+      {wch: 10}  // Total
+    ];
+    ws['!cols'] = wscols;
+    
+    // Agregar hoja al workbook
+    XLSX.utils.book_append_sheet(wb, ws, "Reservas");
+    
+    // Generar archivo
+    const fecha = new Date().toISOString().split('T')[0];
+    XLSX.writeFile(wb, `Reservas_GUSTU_${fecha}.xlsx`);
+    
+    showStatusMessage('✅ Excel exportado correctamente', 'success');
+    
+  } catch (error) {
+    console.error('❌ Error exportando:', error);
+    showStatusMessage('❌ Error al exportar', 'error');
+  }
+}
+
+   function verDetallesReserva(id) {
+  window.location.href = `./reservas.html?reserva=${id}`;
+}
+
+    function verDetallesPedido(id) {
+  // Mostrar modal con detalles del pedido
+  const modalContent = `
+    <div class="modal-header">
+      <h2>📦 Detalles del Pedido #${id}</h2>
+      <span class="close-modal" onclick="cerrarModal('detallesModal')">&times;</span>
+    </div>
+    <div class="modal-body">
+      <div class="loading-message">🔄 Cargando detalles del pedido...</div>
+    </div>
+  `;
+  
+  mostrarModalDetalles(modalContent);
+  cargarDetallesPedido(id);
+}
+async function cargarDetallesPedido(idPedido) {
+  try {
+    const { data: pedido, error } = await window.supabase
+      .from('pedidos')
+      .select(`
+        *,
+        detalle_pedido (
+          cantidad,
+          subtotal,
+          platos (nombre, precio)
+        ),
+        reservas (
+          id,
+          user_id,
+          mesas (numero)
+        )
+      `)
+      .eq('id_pedido', idPedido)
+      .single();
+
+    if (error) throw error;
+
+    const modalBody = document.querySelector('#detallesModal .modal-body');
+    const detalles = pedido.detalle_pedido.map(d => 
+      `${d.platos.nombre} x${d.cantidad} - S/. ${d.subtotal}`
+    ).join('<br>');
+
+    modalBody.innerHTML = `
+      <div class="detalles-pedido">
+        <p><strong>Estado:</strong> ${pedido.estado}</p>
+        <p><strong>Total:</strong> S/. ${pedido.total}</p>
+        <p><strong>Platos:</strong><br>${detalles}</p>
+        <p><strong>Reserva:</strong> #${pedido.reservas?.id} (Mesa ${pedido.reservas?.mesas?.numero})</p>
+      </div>
+    `;
+
+  } catch (error) {
+    console.error('Error cargando detalles del pedido:', error);
+    document.querySelector('#detallesModal .modal-body').innerHTML = 
+      '<div class="error-message">❌ Error cargando detalles</div>';
+  }
+}
+function mostrarModalDetalles(content) {
+  let modal = document.getElementById('detallesModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'detallesModal';
+    modal.className = 'modal';
+    document.body.appendChild(modal);
+  }
+  
+  modal.innerHTML = `
+    <div class="modal-content">
+      ${content}
+    </div>
+  `;
+  
+  modal.style.display = 'block';
+}
+    function asignarReservaMesa(mesaId) {
+      showStatusMessage(`📝 Asignar reserva a mesa ${mesaId} - En desarrollo`, 'info');
+    }
+
+    // Inicialización
+    document.addEventListener('DOMContentLoaded', initDashboard);
+    window.addEventListener('beforeunload', cleanup);
+    
+  </script>
+
+  <style>
+   /* Estilos para modales mejorados */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal-detalles {
+  background: white;
+  border-radius: 15px;
+  width: 90%;
+  max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+
+.modal-header {
+  padding: 20px;
+  border-bottom: 1px solid #e9ecef;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-header h2 {
+  margin: 0;
+  color: #2c3e50;
+}
+
+.close-modal {
+  background: none;
+  border: none;
+  font-size: 28px;
+  cursor: pointer;
+  color: #7f8c8d;
+}
+
+.modal-body {
+  padding: 20px;
+}
+
+.detalles-section {
+  margin-bottom: 25px;
+}
+
+.detalles-section h3 {
+  color: #3498db;
+  margin-bottom: 15px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #f1f1f1;
+}
+
+.detalle-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid #f8f9fa;
+}
+
+.detalle-label {
+  font-weight: 600;
+  color: #555;
+}
+
+.detalle-value {
+  color: #2c3e50;
+}
+
+.pedido-detalle {
+  background: #f8f9fa;
+  border-radius: 8px;
+  padding: 15px;
+  margin-bottom: 10px;
+}
+
+.pedido-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.pedido-id {
+  font-weight: bold;
+  color: #2c3e50;
+}
+
+.pedido-total {
+  font-weight: bold;
+  color: #27ae60;
+}
+
+.plato-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+  font-size: 14px;
+}
+
+.plato-nombre {
+  color: #555;
+}
+
+.plato-subtotal {
+  color: #7f8c8d;
+}
+
+.modal-footer {
+  padding: 20px;
+  border-top: 1px solid #e9ecef;
+  text-align: right;
+}
+  </style>
+</body>
+</html>

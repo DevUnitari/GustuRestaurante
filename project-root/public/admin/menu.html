@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestión de Menú - Panel Admin</title>
+  <link rel="stylesheet" href="../style/admin.css/menu.css">
+  <script src="../js/supabaseClient.js"></script>
+  <script src="../js/auth.js"></script>
+</head>
+<body>
+  <div class="admin-container">
+    <header class="admin-header">
+      <h1>🍽️ Panel de Administración - GESTIÓN DE MENÚ</h1>
+      <div class="admin-user">
+        <span id="adminWelcome">Cargando...</span>
+        <button onclick="logout()" class="btn btn-danger">🚪 Cerrar Sesión</button>
+      </div>
+    </header>
+
+    <nav class="admin-nav">
+      <a href="./dashboard.html">📊 Dashboard</a>
+      <a href="./reservas.html">📅 Gestión de Reservas</a>
+      <a href="./mesas.html">🪑 Gestión de Mesas</a>
+      <a href="./menu.html" class="nav-link active">🍴 Gestión de Menú</a>
+    </nav>
+
+    <main class="admin-main">
+      <div id="statusMessage" style="display: none;"></div>
+
+      <!-- Estadísticas del Menú -->
+      <section class="stats-section">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon">🍽️</div>
+            <div class="stat-info">
+              <div class="stat-value" id="totalPlatos">0</div>
+              <div class="stat-label">Total Platos</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">✅</div>
+            <div class="stat-info">
+              <div class="stat-value" id="platosDisponibles">0</div>
+              <div class="stat-label">Platos Activos</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">📂</div>
+            <div class="stat-info">
+              <div class="stat-value" id="totalCategorias">0</div>
+              <div class="stat-label">Categorías</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">💰</div>
+            <div class="stat-info">
+              <div class="stat-value" id="precioPromedio">S/. 0</div>
+              <div class="stat-label">Precio Promedio</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pestañas -->
+      <div class="tabs-container">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="platos">🍽️ Gestión de Platos</button>
+          <button class="tab-btn" data-tab="categorias">📂 Gestión de Categorías</button>
+          <button class="tab-btn" data-tab="pedidos">📦 Pedidos Activos</button>
+        </div>
+
+        <!-- Contenido de Platos -->
+        <div id="platos" class="tab-content active">
+          <!-- Formulario de Plato -->
+          <section class="form-section">
+            <div class="section-header">
+              <h2 id="formPlatoTitle">🆕 Agregar Nuevo Plato</h2>
+              <button type="button" onclick="resetPlatoForm()" class="btn btn-outline">🆕 Nuevo Plato</button>
+            </div>
+            
+            <form id="platoForm" class="form-card" enctype="multipart/form-data">
+              <input type="hidden" id="platoId">
+              
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="nombrePlato">🍽️ Nombre del Plato:</label>
+                  <input type="text" id="nombrePlato" required placeholder="Ej: Lomo Saltado">
+                </div>
+                
+                <div class="form-group">
+                  <label for="precioPlato">💰 Precio (S/.):</label>
+                  <input type="number" id="precioPlato" step="0.01" min="0" required placeholder="Ej: 35.50">
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="categoriaPlato">📂 Categoría:</label>
+                  <select id="categoriaPlato" required>
+                    <option value="">Selecciona una categoría</option>
+                  </select>
+                </div>
+                
+                <div class="form-group">
+                  <label for="estadoPlato">📊 Estado:</label>
+                  <select id="estadoPlato" required>
+                    <option value="disponible">✅ Disponible</option>
+                    <option value="no_disponible">❌ No Disponible</option>
+                    <option value="agotado">🏷️ Agotado</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="descripcionPlato">📝 Descripción:</label>
+                <textarea id="descripcionPlato" rows="3" placeholder="Describe el plato, ingredientes principales..."></textarea>
+              </div>
+
+              <div class="form-group">
+                <label for="ingredientesPlato">🥬 Ingredientes (separados por coma):</label>
+                <textarea id="ingredientesPlato" rows="2" placeholder="Ej: lomo de res, cebolla, tomate, papas fritas..."></textarea>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="tiempoPreparacionPlato">⏱️ Tiempo de Preparación (minutos):</label>
+                  <input type="number" id="tiempoPreparacionPlato" min="1" placeholder="Ej: 20">
+                </div>
+                
+                <div class="form-group">
+                  <label for="nivelDificultadPlato">🎯 Nivel de Dificultad:</label>
+                  <select id="nivelDificultadPlato">
+                    <option value="facil">Fácil</option>
+                    <option value="medio">Medio</option>
+                    <option value="dificil">Difícil</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="imagenPlato">🖼️ Imagen del Plato:</label>
+                <input type="file" id="imagenPlato" accept="image/*">
+                <div class="form-hint">Formatos: JPG, PNG, WEBP. Máx. 2MB</div>
+                <div id="imagenPreview" class="imagen-preview" style="display: none;">
+                  <img id="imagenPreviewImg" src="" alt="Vista previa">
+                  <button type="button" onclick="eliminarImagenPreview()" class="btn btn-danger btn-sm">🗑️ Eliminar</button>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" id="btnSubmitPlato" class="btn btn-primary">
+                  <span id="btnSubmitPlatoText">✅ Agregar Plato</span>
+                  <span id="btnSubmitPlatoLoading" style="display: none;">⏳ Guardando...</span>
+                </button>
+                <button type="button" id="btnCancelPlato" onclick="resetPlatoForm()" class="btn btn-secondary" style="display: none;">
+                  ❌ Cancelar
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Lista de Platos -->
+          <section class="table-section">
+            <div class="section-header">
+              <h2>🍽️ Lista de Platos</h2>
+              <div class="section-actions">
+                <button onclick="exportarPlatos()" class="btn btn-outline" title="Exportar a CSV">
+                  📊 Exportar
+                </button>
+                <button onclick="cargarPlatos()" class="btn btn-secondary">
+                  <span id="btnActualizarPlatosText">🔄 Actualizar</span>
+                  <span id="btnActualizarPlatosLoading" style="display: none;">⏳ Cargando...</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Filtros Rápidos -->
+            <div class="quick-filters">
+              <button onclick="filtrarPlatos('')" class="btn-filter active" data-filter="">Todos</button>
+              <button onclick="filtrarPlatos('disponible')" class="btn-filter" data-filter="disponible">✅ Disponibles</button>
+              <button onclick="filtrarPlatos('no_disponible')" class="btn-filter" data-filter="no_disponible">❌ No Disponibles</button>
+              <button onclick="filtrarPlatos('agotado')" class="btn-filter" data-filter="agotado">🏷️ Agotados</button>
+            </div>
+
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Imagen</th>
+                    <th>Nombre</th>
+                    <th>Precio</th>
+                    <th>Categoría</th>
+                    <th>Ingredientes</th>
+                    <th>Tiempo</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="platosTableBody">
+                  <tr>
+                    <td colspan="9" style="text-align: center;">
+                      <div class="loading-spinner"></div> Cargando platos...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- Contenido de Categorías -->
+        <div id="categorias" class="tab-content">
+          <!-- Formulario de Categoría -->
+          <section class="form-section">
+            <div class="section-header">
+              <h2 id="formCategoriaTitle">🆕 Agregar Nueva Categoría</h2>
+              <button type="button" onclick="resetCategoriaForm()" class="btn btn-outline">🆕 Nueva Categoría</button>
+            </div>
+            
+            <form id="categoriaForm" class="form-card">
+              <input type="hidden" id="categoriaId">
+              
+              <div class="form-group">
+                <label for="nombreCategoria">📂 Nombre de la Categoría:</label>
+                <input type="text" id="nombreCategoria" required placeholder="Ej: Platos Principales, Postres...">
+              </div>
+
+              <div class="form-group">
+                <label for="descripcionCategoria">📝 Descripción:</label>
+                <textarea id="descripcionCategoria" rows="3" placeholder="Describe esta categoría..."></textarea>
+              </div>
+
+              <div class="form-group">
+                <label for="iconoCategoria">🎨 Icono (emoji):</label>
+                <input type="text" id="iconoCategoria" placeholder="Ej: 🍽️, 🍰, 🥤" maxlength="5">
+                <div class="form-hint">Usa un emoji para identificar la categoría</div>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" id="btnSubmitCategoria" class="btn btn-primary">
+                  <span id="btnSubmitCategoriaText">✅ Agregar Categoría</span>
+                  <span id="btnSubmitCategoriaLoading" style="display: none;">⏳ Guardando...</span>
+                </button>
+                <button type="button" id="btnCancelCategoria" onclick="resetCategoriaForm()" class="btn btn-secondary" style="display: none;">
+                  ❌ Cancelar
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Lista de Categorías -->
+          <section class="table-section">
+            <div class="section-header">
+              <h2>📂 Lista de Categorías</h2>
+              <button onclick="cargarCategorias()" class="btn btn-secondary">
+                <span id="btnActualizarCategoriasText">🔄 Actualizar</span>
+                <span id="btnActualizarCategoriasLoading" style="display: none;">⏳ Cargando...</span>
+              </button>
+            </div>
+
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Icono</th>
+                    <th>Nombre</th>
+                    <th>Descripción</th>
+                    <th>Platos</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="categoriasTableBody">
+                  <tr>
+                    <td colspan="6" style="text-align: center;">
+                      <div class="loading-spinner"></div> Cargando categorías...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- Contenido de Pedidos -->
+        <div id="pedidos" class="tab-content">
+          <section class="table-section">
+            <div class="section-header">
+              <h2>📦 Pedidos Activos</h2>
+              <button onclick="cargarPedidos()" class="btn btn-secondary">
+                <span id="btnActualizarPedidosText">🔄 Actualizar</span>
+                <span id="btnActualizarPedidosLoading" style="display: none;">⏳ Cargando...</span>
+              </button>
+            </div>
+
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID Pedido</th>
+                    <th>Reserva</th>
+                    <th>Cliente</th>
+                    <th>Platos</th>
+                    <th>Total</th>
+                    <th>Estado</th>
+                    <th>Fecha</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="pedidosTableBody">
+                  <tr>
+                    <td colspan="8" style="text-align: center;">
+                      <div class="loading-spinner"></div> Cargando pedidos...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="../js/menu-admin.js"></script>
+  <style>
+   /* Estilos para modales mejorados */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal-detalles {
+  background: white;
+  border-radius: 15px;
+  width: 90%;
+  max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+
+.modal-header {
+  padding: 20px;
+  border-bottom: 1px solid #e9ecef;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-header h2 {
+  margin: 0;
+  color: #2c3e50;
+}
+
+.close-modal {
+  background: none;
+  border: none;
+  font-size: 28px;
+  cursor: pointer;
+  color: #7f8c8d;
+}
+
+.modal-body {
+  padding: 20px;
+}
+
+.detalles-section {
+  margin-bottom: 25px;
+}
+
+.detalles-section h3 {
+  color: #3498db;
+  margin-bottom: 15px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #f1f1f1;
+}
+
+.detalle-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid #f8f9fa;
+}
+
+.detalle-label {
+  font-weight: 600;
+  color: #555;
+}
+
+.detalle-value {
+  color: #2c3e50;
+}
+
+.pedido-detalle {
+  background: #f8f9fa;
+  border-radius: 8px;
+  padding: 15px;
+  margin-bottom: 10px;
+}
+
+.pedido-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.pedido-id {
+  font-weight: bold;
+  color: #2c3e50;
+}
+
+.pedido-total {
+  font-weight: bold;
+  color: #27ae60;
+}
+
+.plato-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+  font-size: 14px;
+}
+
+.plato-nombre {
+  color: #555;
+}
+
+.plato-subtotal {
+  color: #7f8c8d;
+}
+
+.modal-footer {
+  padding: 20px;
+  border-top: 1px solid #e9ecef;
+  text-align: right;
+}
+  </style>
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Menú - GUSTU</title>
+  <link rel="stylesheet" href="./style/menu.css">
+  <script src="./js/supabaseClient.js"></script>
+  <script src="./js/auth.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <!-- TOPBAR DINÁMICO -->
+      <div id="topbar"></div>
+      
+      <nav>
+        <a href="./index.html">🏠 Inicio</a>
+        <a href="./reserva.html">📅 Reservar</a>
+        <a href="./menu.html" class="active">🍴 Menú</a>
+        <a href="./perfil_cliente.html" id="navPerfil" style="display: none;">👤 Mi Perfil</a>
+        <a href="./login.html" id="navLogin">🔐 Iniciar Sesión</a>
+      </nav>
+    </header>
+
+    <main class="menu-main">
+      <div class="menu-header">
+        <h1>🍽️ Nuestro Menú Exclusivo</h1>
+        <p>Descubre nuestra selección de platos preparados con los mejores ingredientes</p>
+      </div>
+
+      <div class="menu-controls">
+        <div class="search-box">
+          <input type="text" id="searchInput" placeholder="🔍 Buscar platos..." class="search-input">
+          <button onclick="buscarPlatos()" class="btn btn-primary">Buscar</button>
+        </div>
+        
+        <div class="filter-controls">
+          <div class="filter-group">
+            <label for="categoriaFilter">Filtrar por categoría:</label>
+            <select id="categoriaFilter" onchange="filtrarPorCategoria()">
+              <option value="all">Todas las categorías</option>
+            </select>
+          </div>
+          
+          <div class="filter-group">
+            <label for="ordenFilter">Ordenar por:</label>
+            <select id="ordenFilter" onchange="ordenarPlatos()">
+              <option value="nombre">Nombre A-Z</option>
+              <option value="precio_asc">Precio: Menor a Mayor</option>
+              <option value="precio_desc">Precio: Mayor a Menor</option>
+              <option value="popularidad">Más populares</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="menu-stats">
+        <div class="stat-card">
+          <div class="stat-icon">🍽️</div>
+          <div class="stat-info">
+            <div class="stat-value" id="totalPlatos">0</div>
+            <div class="stat-label">Platos Disponibles</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🏷️</div>
+          <div class="stat-info">
+            <div class="stat-value" id="totalCategorias">0</div>
+            <div class="stat-label">Categorías</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">💰</div>
+          <div class="stat-info">
+            <div class="stat-value">Bs.</div>
+            <div class="stat-label">Desde</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="platos-container">
+        <div class="platos-grid" id="platosGrid">
+          <div class="loading-message">🔄 Cargando nuestro menú...</div>
+        </div>
+      </div>
+
+      <div id="noResults" class="no-results" style="display: none;">
+        <h3>😔 No encontramos platos que coincidan</h3>
+        <p>Intenta con otros términos de búsqueda o filtros diferentes</p>
+      </div>
+    </main>
+  </div>
+
+  <script src="./js/menu.js"></script>
+  
+  <script>
+    // ============================================================================
+    // INICIALIZAR ESTADO DE SESIÓN EN MENU
+    // ============================================================================
+    (async function initMenuAuth() {
+      try {
+        // Esperar a que Supabase esté listo
+        await new Promise((resolve) => {
+          const checkSupabase = setInterval(() => {
+            if (window.supabase && window.supabase.auth) {
+              clearInterval(checkSupabase);
+              resolve();
+            }
+          }, 100);
+        });
+
+        const { data: { session } } = await window.supabase.auth.getSession();
+        const user = session?.user;
+
+        const topbar = document.getElementById('topbar');
+        const navPerfil = document.getElementById('navPerfil');
+        const navLogin = document.getElementById('navLogin');
+
+        if (!user) {
+          // NO HAY SESIÓN - Mostrar login/registro
+          topbar.innerHTML = `
+            <div class="topbar-content">
+              <a href="./login.html" class="topbar-link">🔐 Iniciar Sesión</a>
+              <span class="topbar-separator">|</span>
+              <a href="./register.html" class="topbar-link">📝 Registrarse</a>
+            </div>
+          `;
+          navPerfil.style.display = 'none';
+          navLogin.style.display = 'inline';
+          navLogin.textContent = '🔐 Iniciar Sesión';
+        } else {
+          // HAY SESIÓN - Mostrar usuario y logout
+          let displayName = user.email;
+          
+          try {
+            const { data: profile } = await window.supabase
+              .from('profiles')
+              .select('full_name')
+              .eq('user_id', user.id)
+              .single();
+            
+            if (profile?.full_name) displayName = profile.full_name;
+          } catch (err) {
+            console.warn('No se pudo cargar perfil:', err);
+          }
+
+          topbar.innerHTML = `
+            <div class="topbar-content">
+              <span class="welcome-text">👋 Bienvenido, <strong>${displayName}</strong></span>
+              <button id="logoutBtn" class="logout-btn">🚪 Cerrar sesión</button>
+            </div>
+          `;
+
+          document.getElementById('logoutBtn').addEventListener('click', async () => {
+            await window.logout();
+          });
+
+          navPerfil.style.display = 'inline';
+          navLogin.style.display = 'none';
+        }
+
+      } catch (error) {
+        console.error('Error inicializando auth en menu:', error);
+      }
+    })();
+  </script>
+</body>
+</html>
